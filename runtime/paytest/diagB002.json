@@ -1,0 +1,1 @@
+{"pay_id":9,"pay_name":"易支付-微信","handle":"Epay","amount":"0.01","gateway_amount":"0.01","status":"failed","create_time":"2026-11-15 11:01:05","trade_no":"diagB002","update_time":"2026-11-15 11:01:20","pay_url":"wxp://f2f0ti62ctgsrE9Grg4GsKEgbClWAgyZoVGeFIgjpKFpHes","pay_type":3,"message":"验签或状态校验未通过，详见该插件日志"}

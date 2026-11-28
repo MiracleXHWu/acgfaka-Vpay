@@ -1,0 +1,22 @@
+[2026-10-31 16:52:17]:/www/wwwroot/mnbt.18180a8f/vendor/illuminate/database/Connection.php:671<br>SQLSTATE[HY000] [1045] Access denied for user 'demo'@'localhost' (using password: YES) (SQL: select * from `acg_config`)
+[2026-10-31 16:52:27]:/www/wwwroot/mnbt.18180a8f/vendor/illuminate/database/Connection.php:671<br>SQLSTATE[HY000] [1045] Access denied for user 'demo'@'localhost' (using password: YES) (SQL: select * from `acg_config`)
+[2026-10-31 16:52:32]:/www/wwwroot/mnbt.18180a8f/vendor/illuminate/database/Connection.php:671<br>SQLSTATE[HY000] [1045] Access denied for user 'demo'@'localhost' (using password: YES) (SQL: select * from `acg_config`)
+[2026-10-31 17:05:04]:/www/wwwroot/mnbt.18180a8f/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php:210<br>cURL error 7: Couldn't connect to server (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://tencent.3rd.mcycdn.com/store/plugins
+[2026-10-31 17:09:08]:/www/wwwroot/mnbt.18180a8f/vendor/guzzlehttp/guzzle/src/Handler/CurlFactory.php:210<br>cURL error 6: Could not resolve: aliyun.3rd.mcycdn.com (Successful completion) (see https://curl.haxx.se/libcurl/c/libcurl-errors.html) for https://aliyun.3rd.mcycdn.com/store/plugins
+[2026-11-01 11:04:30]:/www/wwwroot/mnbt.18180a8f/kernel/Container/Di.php:115<br>Class "App\Plugin\AlipayPersonal\Service\Order" not found
+[2026-11-01 11:04:41]:/www/wwwroot/mnbt.18180a8f/kernel/Container/Di.php:115<br>Class "App\Plugin\AlipayPersonal\Service\Order" not found
+[2026-11-02 16:30:26]:/www/wwwroot/mnbt.18180a8f/kernel/Container/Di.php:115<br>Class "App\Plugin\AlipayPersonal\Service\Order" not found
+[2026-11-07 07:00:00]:/www/wwwroot/mnbt.18180a8f/vendor/illuminate/database/Connection.php:671<br>SQLSTATE[HY000] [2002] Connection refused (SQL: select * from `acg_business` where `subdomain` = xhfan.ymcat.xyz limit 1)
+[2026-11-07 11:30:14]:/www/wwwroot/mnbt.18180a8f/vendor/illuminate/database/Connection.php:671<br>SQLSTATE[HY000] [2002] Connection refused (SQL: select * from `acg_business` where `subdomain` = xhfan.ymcat.xyz limit 1)
+[2026-11-07 11:30:16]:/www/wwwroot/mnbt.18180a8f/vendor/illuminate/database/Connection.php:671<br>SQLSTATE[HY000] [2002] Connection refused (SQL: select * from `acg_business` where `subdomain` = xhfan.ymcat.xyz limit 1)
+[2026-11-07 11:30:20]:/www/wwwroot/mnbt.18180a8f/vendor/illuminate/database/Connection.php:671<br>SQLSTATE[HY000] [2002] Connection refused (SQL: select * from `acg_business` where `subdomain` = xhfan.ymcat.xyz limit 1)
+[2026-11-07 11:30:29]:/www/wwwroot/mnbt.18180a8f/vendor/illuminate/database/Connection.php:671<br>SQLSTATE[HY000] [2002] Connection refused (SQL: select * from `acg_business` where `subdomain` = xhfan.ymcat.xyz limit 1)
+[2026-11-07 11:30:45]:/www/wwwroot/mnbt.18180a8f/vendor/illuminate/database/Connection.php:671<br>SQLSTATE[HY000] [2002] Connection refused (SQL: select * from `acg_business` where `subdomain` = xhfan.ymcat.xyz limit 1)
+[2026-11-07 11:31:06]:/www/wwwroot/mnbt.18180a8f/vendor/illuminate/database/Connection.php:671<br>SQLSTATE[HY000] [2002] Connection refused (SQL: select * from `acg_manage` where `acg_manage`.`id` = 1 limit 1)
+[2026-11-07 11:32:47]:/www/wwwroot/mnbt.18180a8f/vendor/illuminate/database/Connection.php:671<br>SQLSTATE[HY000] [2002] Connection refused (SQL: select * from `acg_manage` where `acg_manage`.`id` = 1 limit 1)
+[2026-11-08 08:00:00]:/www/wwwroot/mnbt.18180a8f/vendor/illuminate/database/Connection.php:671<br>SQLSTATE[HY000] [2002] Connection refused (SQL: select * from `acg_business` where `subdomain` = xhfan.ymcat.xyz limit 1)
+[2026-11-23 23:41:57]:/www/wwwroot/mnbt.18180a8f/acgfaka/app/Util/Client.php:675<br>preg_match(): Argument #2 ($subject) must be of type string, null given
+[2026-11-23 23:42:07]:/www/wwwroot/mnbt.18180a8f/acgfaka/app/Util/Client.php:675<br>preg_match(): Argument #2 ($subject) must be of type string, null given
+[2026-11-23 23:42:07]:/www/wwwroot/mnbt.18180a8f/acgfaka/app/Util/Client.php:675<br>preg_match(): Argument #2 ($subject) must be of type string, null given
+[2026-11-23 23:42:20]:/www/wwwroot/mnbt.18180a8f/acgfaka/app/Util/Client.php:675<br>preg_match(): Argument #2 ($subject) must be of type string, null given
+[2026-11-23 23:42:21]:/www/wwwroot/mnbt.18180a8f/acgfaka/app/Util/Client.php:675<br>preg_match(): Argument #2 ($subject) must be of type string, null given
