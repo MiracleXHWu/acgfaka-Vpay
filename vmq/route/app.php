@@ -34,6 +34,11 @@ Route::group('api', function () {
     Route::post('appPush', 'index/Index/appPush');
 });
 
+// 统一入口：管理员与普通用户共用同一套登录 / 注册接口
+Route::any('register', 'index/Index/register');
+Route::any('logout', 'index/Index/logout');
+Route::any('me', 'index/Index/me');
+
 // 后台路由
 Route::group('admin', function () {
     Route::get('/', 'admin/Index/index');
@@ -55,6 +60,28 @@ Route::group('admin', function () {
     Route::post('delGqOrder', 'admin/Index/delGqOrder');
     Route::post('delLastOrder', 'admin/Index/delLastOrder');
     
+    // 用户管理
+    Route::get('getUsers', 'admin/Index/getUsers');
+    Route::post('saveUser', 'admin/Index/saveUser');
+    Route::post('renewUser', 'admin/Index/renewUser');
+    Route::post('resetUserPass', 'admin/Index/resetUserPass');
+    Route::post('regenUserKey', 'admin/Index/regenUserKey');
+    Route::post('delUser', 'admin/Index/delUser');
+
+    // 续费记录
+    Route::get('getRenewOrders', 'admin/Index/getRenewOrders');
+    Route::post('setRenewBd', 'admin/Index/setRenewBd');
+    Route::post('delRenewOrder', 'admin/Index/delRenewOrder');
+
+    // 账号自助（普通用户，管理员亦可通过）
+    Route::post('changePass', 'admin/Index/changePass');
+    Route::post('regenKey', 'admin/Index/regenKey');
+
+    // 续费下单与轮询（普通用户）
+    Route::any('getRenewInfo', 'admin/Index/getRenewInfo');
+    Route::post('createRenew', 'admin/Index/createRenew');
+    Route::any('checkRenew', 'admin/Index/checkRenew');
+
     // 其他
     Route::get('ip', 'admin/Index/ip');
 });

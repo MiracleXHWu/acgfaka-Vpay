@@ -1,15 +1,28 @@
 <div class="layui-form" action="">
 
-    <div class="layui-form-item">
+    <!-- 身份提示：普通用户显示自己的有效期，管理员不显示 -->
+    <div id="roleTip" style="display:none;margin:0 0 15px 15px;padding:10px 14px;border-radius:4px;background:#f2f6fc;color:#1f2d3d;font-size:13px;"></div>
+
+    <!-- 仅管理员：后台账号 / 后台密码 -->
+    <div class="layui-form-item admin-only">
         <label class="layui-form-label">后台账号</label>
         <div class="layui-input-block">
             <input type="text" id="user" lay-verify="required" placeholder="请输入管理员账号" autocomplete="off" class="layui-input">
         </div>
     </div>
-    <div class="layui-form-item">
+    <div class="layui-form-item admin-only">
         <label class="layui-form-label">后台密码</label>
         <div class="layui-input-block">
             <input type="text" id="pass" lay-verify="required" placeholder="请输入管理员密码" autocomplete="off" class="layui-input">
+        </div>
+    </div>
+
+    <!-- 仅普通用户：自助修改登录密码 -->
+    <div class="layui-form-item user-only" style="display:none;">
+        <label class="layui-form-label">登录密码</label>
+        <div class="layui-input-block">
+            <!-- 色号统一为 layui 默认绿 #009688，与「保存」「上传」等按钮一致 -->
+            <button type="button" class="layui-btn" onclick="openChangePass()">修改登录密码</button>
         </div>
     </div>
 
@@ -23,14 +36,14 @@
     <div class="layui-form-item">
         <label class="layui-form-label">异步回调</label>
         <div class="layui-input-block">
-            <input type="text" id="notifyUrl" lay-verify="required" placeholder="请输入异步回调地址" autocomplete="off" class="layui-input">
+            <input type="text" id="notifyUrl" placeholder="请输入异步回调地址（可留空）" autocomplete="off" class="layui-input">
         </div>
     </div>
 
     <div class="layui-form-item">
         <label class="layui-form-label">同步回调</label>
         <div class="layui-input-block">
-            <input type="text" id="returnUrl" lay-verify="required" placeholder="请输入支付完成后跳转地址" autocomplete="off" class="layui-input">
+            <input type="text" id="returnUrl" placeholder="请输入支付完成后跳转地址（可留空）" autocomplete="off" class="layui-input">
         </div>
     </div>
 
@@ -38,6 +51,7 @@
         <label class="layui-form-label">通讯密钥</label>
         <div class="layui-input-block">
             <input type="text" id="key" lay-verify="required" placeholder="请输入通讯密钥" autocomplete="off" class="layui-input">
+            <button type="button" id="btnRegenKey" class="layui-btn layui-btn-primary layui-btn-sm user-only" style="display:none;margin-top:8px;" onclick="regenKey()">重置通讯密钥</button>
         </div>
     </div>
 
@@ -53,6 +67,38 @@
         </div>
     </div>
 
+    <!-- 仅管理员：平台运营参数 -->
+    <div class="layui-form-item admin-only">
+        <label class="layui-form-label">续费价格</label>
+        <div class="layui-input-block">
+            <input type="number" id="renewPrice" step="0.01" min="0.01" placeholder="用户每月续费金额，默认 9.9" autocomplete="off" class="layui-input">
+        </div>
+    </div>
+
+    <div class="layui-form-item admin-only">
+        <label class="layui-form-label">续费月数</label>
+        <div class="layui-input-block">
+            <input type="number" id="renewMonths" min="1" placeholder="一次续费开通的月数，默认 1" autocomplete="off" class="layui-input">
+        </div>
+    </div>
+
+    <div class="layui-form-item admin-only">
+        <label class="layui-form-label">试用天数</label>
+        <div class="layui-input-block">
+            <input type="number" id="trialDays" min="0" placeholder="新用户注册赠送天数，默认 3" autocomplete="off" class="layui-input">
+        </div>
+    </div>
+
+    <div class="layui-form-item admin-only">
+        <label class="layui-form-label">开放注册</label>
+        <div class="layui-input-block">
+            <select id="allowRegister">
+                <option value="1">允许新用户注册</option>
+                <option value="0">关闭注册</option>
+            </select>
+        </div>
+    </div>
+
     <div class="layui-form-item">
         <label class="layui-form-label">微信码</label>
         <div class="layui-input-block">
@@ -60,7 +106,6 @@
                 <button type="button" class="layui-btn" id="wxup">上传收款二维码</button>（此处上传的是无金额的收款二维码）
                 <div class="layui-upload-list">
                     <img class="layui-upload-img" id="wximg">
-                    <p id="wxcs"></p>
                 </div>
             </div>
         </div>
@@ -72,7 +117,6 @@
                 <button type="button" class="layui-btn" id="zfbup">上传收款二维码</button>（此处上传的是无金额的收款二维码）
                 <div class="layui-upload-list">
                     <img class="layui-upload-img" id="zfbimg">
-                    <p id="zfbcs"></p>
                 </div>
             </div>
         </div>
@@ -84,32 +128,14 @@
         <button class="layui-btn" onclick="save()">保存</button>
     </div>
 
-
-
-    <!--<div class="layui-form-item layui-form-text">-->
-    <!--<label class="layui-form-label">设置进入网站的提示</label>-->
-    <!--<div class="layui-input-block">-->
-    <!--<textarea placeholder="请输入公告内容" id="xz" class="layui-textarea"></textarea>-->
-    <!--</div>-->
-    <!--</div>-->
-    <!--<div class="layui-form-item">-->
-    <!--<button class="layui-btn" onclick="editxz()">保存</button>-->
-    <!--</div>-->
 </div>
 
 <script>
-    function formatDate(now) {
-        now = new Date(now*1000);
-        return now.getFullYear()
-            + "-" + (now.getMonth()>8?(now.getMonth()+1):"0"+(now.getMonth()+1))
-            + "-" + (now.getDate()>9?now.getDate():"0"+now.getDate())
-            + " " + (now.getHours()>9?now.getHours():"0"+now.getHours())
-            + ":" + (now.getMinutes()>9?now.getMinutes():"0"+now.getMinutes())
-            + ":" + (now.getSeconds()>9?now.getSeconds():"0"+now.getSeconds());
+    var API = 'index.php?s=/admin/index/';
+    var ROLE = 'user';
 
-    }
     layui.use(['form','layer','upload'], function(){
-        var table = layui.table,form = layui.form,upload = layui.upload;
+        var form = layui.form, upload = layui.upload;
 
         // 将预览数据压缩为最长边 1400px 的 JPEG，并返回 base64（不含 data: 前缀）
         function wxCompress(dataUrl, cb) {
@@ -139,261 +165,316 @@
             img.src = dataUrl;
         }
 
-        var uploadInst = upload.render({
-            elem: '#wxup'
-            , url: 'qr-code/test.php'
-            ,auto: false
-            ,choose: function(obj){
-                console.log(obj)
-                obj.preview(function(index, file, result){
-                    qrcode.decode(getObjectURL(file));
-                    qrcode.callback = function(imgMsg) {
-                        console.log(imgMsg)
-                        if(imgMsg!=""){
-                            $('#wximg').attr('src', "index.php?s=/enQrcode&url=" + encodeURIComponent(imgMsg));
-                        }else{
-                            var wxLoadIdx = layer.msg('处理中', {
-                                icon: 16
-                                ,shade: 0.01
-                                ,time:0
-                            });
-
-                            // 原图常为手机截图（数 MB），base64 后体积再涨约 1/3，
-                            // 易超出服务器请求体上限而被直接拒绝。先压缩到最长边 1400px 再上传。
-                            wxCompress(result, function (b64) {
-                                $.ajax({
-                                    url: "qr-code/decode.php"
-                                    , type: "POST"
-                                    , data: { base64: b64 }
-                                    , dataType: "text"
-                                    , timeout: 60000
-                                }).done(function (resp) {
-                                    layer.close(wxLoadIdx);
-                                    var data = null;
-                                    try {
-                                        data = JSON.parse(String(resp).replace(/^\uFEFF/, "").trim());
-                                    } catch (e) { data = null; }
-                                    if (data && data.code == 1 && data.data) {
-                                        $('#wximg').attr('src', "index.php?s=/enQrcode&url=" + encodeURIComponent(data.data));
-                                        layer.msg('处理成功');
-                                    } else {
-                                        return layer.alert((data && data.msg) ? data.msg : '处理失败，可以尝试将二维码用草料识别出内容，然后重新将内容生成二维码图片上传！');
-                                    }
-                                }).fail(function (xhr) {
-                                    layer.close(wxLoadIdx);
-                                    var st = xhr ? xhr.status : 0;
-                                    var snip = (xhr && xhr.responseText) ? String(xhr.responseText).replace(/\s+/g, " ").slice(0, 150) : "";
-                                    var tip = st === 404 ? '接口地址不存在（404），请确认 decode.php 已上传到 public/qr-code/ 且伪静态已放行。'
-                                            : st === 413 ? '图片过大被服务器拒绝（413），请重试或换一张截图。'
-                                            : st === 0 ? '请求被中断（网络或跨域），请重试。'
-                                            : '接口返回异常（HTTP ' + st + '）。';
-                                    return layer.alert('识别接口调用失败：' + tip
-                                        + (snip ? '<br><span style="font-size:12px;color:#999;word-break:break-all">' + snip.replace(/</g, "&lt;") + '</span>' : ''));
+        // 二维码识别：本地 llqrcode 失败时走后端 qr-code/decode.php。
+        // 识别全在前端完成，这里不会真的发起上传；url 仅作占位，
+        // 因为部分 layui 版本在缺 url 时会直接抛错，从而中断后面的初始化。
+        function bindUpload(btn, imgSel) {
+            upload.render({
+                elem: btn
+                ,url: 'qr-code/decode.php'
+                ,auto: false
+                ,choose: function(obj){
+                    obj.preview(function(index, file, result){
+                        qrcode.decode(getObjectURL(file));
+                        qrcode.callback = function(imgMsg) {
+                            if(imgMsg!=""){
+                                $(imgSel).attr('src', "index.php?s=/enQrcode&url=" + encodeURIComponent(imgMsg));
+                            }else{
+                                var loadIdx = layer.msg('处理中', {
+                                    icon: 16
+                                    ,shade: 0.01
+                                    ,time:0
                                 });
-                            });
+
+                                // 原图常为手机截图（数 MB），base64 后体积再涨约 1/3，
+                                // 易超出服务器请求体上限而被直接拒绝。先压缩到最长边 1400px 再上传。
+                                wxCompress(result, function (b64) {
+                                    $.ajax({
+                                        url: "qr-code/decode.php"
+                                        , type: "POST"
+                                        , data: { base64: b64 }
+                                        , dataType: "text"
+                                        , timeout: 60000
+                                    }).done(function (resp) {
+                                        layer.close(loadIdx);
+                                        var data = null;
+                                        try {
+                                            data = JSON.parse(String(resp).replace(/^\uFEFF/, "").trim());
+                                        } catch (e) { data = null; }
+                                        if (data && data.code == 1 && data.data) {
+                                            setQr(imgSel, data.data);
+                                            layer.msg('处理成功');
+                                        } else {
+                                            return layer.alert((data && data.msg) ? data.msg : '处理失败，可以尝试将二维码用草料识别出内容，然后重新将内容生成二维码图片上传！');
+                                        }
+                                    }).fail(function (xhr) {
+                                        layer.close(loadIdx);
+                                        var st = xhr ? xhr.status : 0;
+                                        var snip = (xhr && xhr.responseText) ? String(xhr.responseText).replace(/\s+/g, " ").slice(0, 150) : "";
+                                        var tip = st === 404 ? '接口地址不存在（404），请确认 decode.php 已上传到 public/qr-code/ 且伪静态已放行。'
+                                                : st === 413 ? '图片过大被服务器拒绝（413），请重试或换一张截图。'
+                                                : st === 0 ? '请求被中断（网络或跨域），请重试。'
+                                                : '接口返回异常（HTTP ' + st + '）。';
+                                        return layer.alert('识别接口调用失败：' + tip
+                                            + (snip ? '<br><span style="font-size:12px;color:#999;word-break:break-all">' + snip.replace(/</g, "&lt;") + '</span>' : ''));
+                                    });
+                                });
+                            }
                         }
-                    }
-                });
+                    });
 
-            }
-            , before: function (obj) {
-                layer.msg('处理中', {
-                    icon: 16
-                    ,shade: 0.01
-                    ,time:0
-                });
-            }
-            , done: function (res) {
-                //如果上传失败
-                if (res.code == -1) {
-                    return layer.msg('上传失败');
                 }
-                if (res.data==""){
-                    return layer.msg('请上传微信无金额收款二维码');
-                }
-                layer.msg('处理成功');
+            });
+        }
 
-                $('#wximg').attr('src', "index.php?s=/enQrcode&url=" + encodeURIComponent(res.data));
-            }
-            , error: function () {
-                layer.msg('上传失败');
-                //演示失败状态，并实现重传
-                var demoText = $('#wxcs');
-                demoText.html('<span style="color: #FF5722;">上传失败</span> <a class="layui-btn layui-btn-xs wxcs">重试</a>');
-                demoText.find('.wxcs').on('click', function () {
-                    uploadInst.upload();
-                });
-            }
-        });
-
-        var uploadInst2 = upload.render({
-            elem: '#zfbup'
-            , url: 'qr-code/test.php'
-            ,auto: false
-            ,choose: function(obj){
-                console.log(obj)
-                obj.preview(function(index, file, result){
-                    qrcode.decode(getObjectURL(file));
-                    qrcode.callback = function(imgMsg) {
-                        console.log(imgMsg)
-                        if(imgMsg!=""){
-                            $('#zfbimg').attr('src', "index.php?s=/enQrcode&url=" + encodeURIComponent(imgMsg));
-                        }else{
-                            layer.msg('处理中', {
-                                icon: 16
-                                ,shade: 0.01
-                                ,time:0
-                            });
-                            $.post("index.php?s=/qr-code/test.php","base64="+encodeURIComponent(result.split(",")[1]),function (data) {
-                                console.log(data)
-                                if (!data.data) {
-                                    data = JSON.parse(data);
-                                }
-                                if (data.code==1){
-                                    $('#zfbimg').attr('src', "index.php?s=/enQrcode&url=" + encodeURIComponent(data.data));
-                                    layer.msg('处理成功');
-                                } else{
-                                    return layer.alert('处理失败，可以尝试将二维码用草料识别出内容，然后重新将内容生成二维码图片上传！');
-
-                                }
-
-                            });
-                        }
-                    }
-                });
-
-            }
-            , before: function (obj) {
-                layer.msg('处理中', {
-                    icon: 16
-                    ,shade: 0.01
-                    ,time:0
-                });
-            }
-            , done: function (res) {
-                //如果上传失败
-                if (res.code == -1) {
-                    return layer.msg('上传失败');
-                }
-                if (res.data=="" ){
-                    return layer.msg('请上传支付宝无金额收款二维码');
-                }
-                layer.msg('处理成功');
-
-                $('#zfbimg').attr('src', "index.php?s=/enQrcode&url=" + encodeURIComponent(res.data));
-            }
-            , error: function () {
-                layer.msg('上传失败');
-
-                //演示失败状态，并实现重传
-                var demoText = $('#zfbcs');
-                demoText.html('<span style="color: #FF5722;">上传失败</span> <a class="layui-btn layui-btn-xs zfbcs">重试</a>');
-                demoText.find('.zfbcs').on('click', function () {
-                    uploadInst2.upload();
-                });
-            }
-        });
         form.render();
 
+        // 先渲染配置，再绑定上传组件：
+        // 上传组件若因浏览器/版本差异初始化失败，也不会连带让整页变空白
+        getstate();
+
+        bindUpload('#wxup', '#wximg');
+        bindUpload('#zfbup', '#zfbimg');
     });
 
-
-
-    function save() {
-        var user = $("#user").val();
-        var pass = $("#pass").val();
-        var notifyUrl = $("#notifyUrl").val();
-        var returnUrl = $("#returnUrl").val();
-        var key = $("#key").val();
-        var close = $("#close").val();
-        var payQf = $("#payQf").val();
-        if (user == ""){
-            layer.msg("请输入管理员账号");
+    /**
+     * 渲染二维码预览，并把最新内容写回缓存。
+     * 上传成功后必须同步缓存，否则保存时会用旧值覆盖新上传的图片。
+     */
+    function setQr(imgSel, content) {
+        content = content || '';
+        if (imgSel === '#wximg') {
+            window.__wxpayRaw = content;
+        } else {
+            window.__zfbpayRaw = content;
+        }
+        if (content === '') {
+            $(imgSel).removeAttr('src');
             return;
         }
-        if (pass == ""){
-            layer.msg("请输入管理员密码");
+        $(imgSel).attr('src', "index.php?s=/enQrcode&url=" + encodeURIComponent(content));
+    }
+
+    /** 取图片 src 中的二维码内容（反向解析 enQrcode 的 url 参数） */
+    function imgToUrl(src) {
+        if (!src) { return ''; }
+        var m = String(src).match(/[?&]url=([^&]*)/);
+        if (!m) { return ''; }
+        try { return decodeURIComponent(m[1]); } catch (e) { return m[1]; }
+    }
+
+    function applyRole(role) {
+        ROLE = (role === 'admin') ? 'admin' : 'user';
+        if (ROLE === 'admin') {
+            $('.admin-only').show();
+            $('.user-only').hide();
+            $('#key').removeAttr('readonly');
+            return;
+        }
+        $('.admin-only').hide();
+        $('.user-only').show();
+        // 通讯密钥由系统生成，只读 + 独立重置按钮
+        $('#key').attr('readonly', 'readonly');
+        // 区分方式全站共用，普通用户只读
+        $('#payQf').attr('disabled', 'disabled');
+        if (layui.form) { layui.form.render('select'); }
+    }
+
+    function renderTip(d) {
+        if (ROLE !== 'user') { $('#roleTip').hide(); return; }
+        var color = d.expired ? '#dc2626' : (d.daysLeft <= 3 ? '#ea580c' : '#059669');
+        var html = '当前身份：<b>' + (d.username || '') + '</b>'
+            + ' &nbsp;|&nbsp; 有效期至 <b>' + (d.expireText || '—') + '</b>'
+            + ' &nbsp;|&nbsp; <span style="color:' + color + '">'
+            + (d.expired ? '已到期，请到「续费记录」续费' : ('剩余 ' + d.daysLeft + ' 天'))
+            + '</span>';
+        if (!d.wxpay && !d.zfbpay) {
+            html += '<br><span style="color:#dc2626">尚未配置收款二维码，暂时无法下单收款。</span>';
+        }
+        $('#roleTip').html(html).show();
+    }
+
+    function getstate(){
+        $.post(API + 'getSettings', function (data) {
+            if (!data || data.code != 1) {
+                layer.alert('读取配置失败：' + ((data && data.msg) ? data.msg : '接口未返回有效数据'));
+                return;
+            }
+            var d = data.data || {};
+            // 排查用：前后端 build 一致说明文件已覆盖生效
+            console.log('[青柚支付] settings build=' + (d.build || '未返回'));
+            applyRole(d.role);
+
+            if (ROLE === 'admin') {
+                $("#user").val(d.user);
+                $("#pass").val(d.pass);
+                $("#renewPrice").val(d.renewPrice);
+                $("#renewMonths").val(d.renewMonths);
+                $("#trialDays").val(d.trialDays);
+                $("#allowRegister").val(d.allowRegister);
+            }
+
+            $("#notifyUrl").val(d.notifyUrl);
+            $("#returnUrl").val(d.returnUrl);
+            $("#key").val(d.key);
+            $("#close").val(d.close);
+            $("#payQf").val(d.payQf);
+
+            // 原始内容单独缓存：即使 <img> 没能渲染出来，保存时也不会把已有配置写成空
+            window.__wxpayRaw = d.wxpay || '';
+            window.__zfbpayRaw = d.zfbpay || '';
+
+            // 优先用后端下发的 data URI，整条链路不依赖图片接口，杜绝空白
+            if (d.wxpay) {
+                $('#wximg').attr('src', d.wxpayImg || ("index.php?s=/enQrcode&url=" + encodeURIComponent(d.wxpay)));
+            } else {
+                $('#wximg').removeAttr('src');
+            }
+            if (d.zfbpay) {
+                $('#zfbimg').attr('src', d.zfbpayImg || ("index.php?s=/enQrcode&url=" + encodeURIComponent(d.zfbpay)));
+            } else {
+                $('#zfbimg').removeAttr('src');
+            }
+
+            renderTip(d);
+            if (layui.form) { layui.form.render(); }
+        }, "json").fail(function (xhr) {
+            layer.alert('读取配置失败：HTTP ' + (xhr && xhr.status)
+                + '<br><span style="font-size:12px;color:#999">若为 500，说明服务端读取配置时出错；若为 404，请检查伪静态是否放行了该接口。</span>');
+        });
+    }
+
+    function save() {
+        var notifyUrl = $.trim($("#notifyUrl").val());
+        var returnUrl = $.trim($("#returnUrl").val());
+        var key = $.trim($("#key").val());
+        var close = $("#close").val();
+
+        if (close == "" || parseInt(close, 10) < 1){
+            layer.msg("请输入订单几分钟后失效");
+            return;
+        }
+        if (notifyUrl != "" && !/^https?:\/\//i.test(notifyUrl)){
+            layer.msg("异步回调需以 http:// 或 https:// 开头");
+            return;
+        }
+        if (returnUrl != "" && !/^https?:\/\//i.test(returnUrl)){
+            layer.msg("同步回调需以 http:// 或 https:// 开头");
             return;
         }
         if (key == ""){
             layer.msg("请输入通讯密钥");
             return;
         }
-        if (notifyUrl == ""){
-            layer.msg("请输入异步回调地址");
-            return;
-        }
-        if (returnUrl == ""){
-            layer.msg("请输入支付完成后跳转地址");
-            return;
+
+        var params = {
+            notifyUrl: notifyUrl,
+            returnUrl: returnUrl,
+            close: close
+        };
+
+        // 收款码：优先用接口下发时缓存的原值；只有新上传（图片被替换）时才回读 src
+        var wx = window.__wxpayRaw || imgToUrl($("#wximg").attr("src"));
+        var zfb = window.__zfbpayRaw || imgToUrl($("#zfbimg").attr("src"));
+        if (wx) { params.wxpay = wx; }
+        if (zfb) { params.zfbpay = zfb; }
+
+        if (ROLE === 'admin') {
+            var user = $.trim($("#user").val());
+            var pass = $("#pass").val();
+            var renewPrice = $("#renewPrice").val();
+            var renewMonths = $("#renewMonths").val();
+            var trialDays = $("#trialDays").val();
+
+            if (user == ""){ layer.msg("请输入管理员账号"); return; }
+            if (pass == ""){ layer.msg("请输入管理员密码"); return; }
+            if (renewPrice == "" || parseFloat(renewPrice) <= 0){ layer.msg("请输入正确的续费价格（大于 0）"); return; }
+            if (renewMonths == "" || parseInt(renewMonths, 10) < 1){ layer.msg("续费月数至少为 1"); return; }
+            if (trialDays == "" || parseInt(trialDays, 10) < 0){ layer.msg("试用天数不能小于 0"); return; }
+            if (!wx){ layer.msg("请上传微信无金额的收款二维码"); return; }
+            if (!zfb){ layer.msg("请上传支付宝无金额的收款二维码"); return; }
+
+            params.user = user;
+            params.pass = pass;
+            params.key = key;
+            params.payQf = $("#payQf").val();
+            params.renewPrice = renewPrice;
+            params.renewMonths = renewMonths;
+            params.trialDays = trialDays;
+            params.allowRegister = $("#allowRegister").val();
         }
 
-        if (close == ""){
-            layer.msg("请输入创建的订单几分钟后失效");
-            return;
-        }
-        var wximg = $("#wximg").attr("src");
-        if (wximg=="" || !wximg){
-            layer.msg("请上传微信无金额的收款二维码");
-            return;
-        }
-        var zfbimg = $("#zfbimg").attr("src");
-        if (zfbimg=="" || !zfbimg){
-            layer.msg("请上传支付宝无金额的收款二维码");
-            return;
-        }
-        wximg = decodeURIComponent(wximg.replace(/^.*?[?&]url=/,""));
-        zfbimg = decodeURIComponent(zfbimg.replace(/^.*?[?&]url=/,""));
-        $.post("index.php?s=/admin/index/saveSetting","user="+user+"&pass="+pass+"&notifyUrl="+notifyUrl+"&returnUrl="+returnUrl+"&key="+key+"&wxpay="+wximg+"&zfbpay="+zfbimg+"&close="+close+"&payQf="+payQf,function (data) {
-            if (data.code==1){
-                $.post("index.php?s=/admin/index/getSettings",function (data) {
-                    console.log(data);
-                    if (data.code==1){
-                        $("#user").val(data.data.user);
-                        $("#pass").val(data.data.pass);
-                        $("#notifyUrl").val(data.data.notifyUrl);
-                        $("#returnUrl").val(data.data.returnUrl);
-                        $("#key").val(data.data.key);
-                        $("#close").val(data.data.close);
+        var loading = layer.msg('保存中…', {icon: 16, shade: 0.01, time: 0});
+        $.post(API + 'saveSetting', params, function (data) {
+            layer.close(loading);
+            layer.msg((data && data.msg) ? data.msg : '已保存');
+            if (data && data.code == 1) {
+                getstate();
+            }
+        }, "json").fail(function (xhr) {
+            layer.close(loading);
+            layer.alert('请求失败：HTTP ' + (xhr && xhr.status));
+        });
+    }
 
-                        if (data.data.wxpay!=""){
-                            $('#wximg').attr('src', "index.php?s=/enQrcode&url=" + encodeURIComponent(data.data.wxpay));
-                        }
-                        if (data.data.zfbpay!=""){
-                            $('#zfbimg').attr('src', "index.php?s=/enQrcode&url=" + encodeURIComponent(data.data.zfbpay));
-                        }
+    function openChangePass() {
+        if (ROLE !== 'user') { return; }
+        layer.open({
+            type: 1,
+            title: '修改登录密码',
+            area: ['400px', 'auto'],
+            content:
+                '<div style="padding:18px 18px 0;">' +
+                '<div class="layui-form-item"><label class="layui-form-label" style="width:80px;">原密码</label>' +
+                '<div class="layui-input-block" style="margin-left:80px;"><input type="password" id="cpOld" class="layui-input"></div></div>' +
+                '<div class="layui-form-item"><label class="layui-form-label" style="width:80px;">新密码</label>' +
+                '<div class="layui-input-block" style="margin-left:80px;"><input type="password" id="cpNew" class="layui-input" placeholder="至少 6 位"></div></div>' +
+                '<div class="layui-form-item"><label class="layui-form-label" style="width:80px;">确认密码</label>' +
+                '<div class="layui-input-block" style="margin-left:80px;"><input type="password" id="cpNew2" class="layui-input"></div></div>' +
+                '</div>',
+            btn: ['确定', '取消'],
+            yes: function (index) {
+                var o = $('#cpOld').val();
+                var n = $('#cpNew').val();
+                var n2 = $('#cpNew2').val();
+                if (!o) { return layer.msg('请输入原密码'); }
+                if (n.length < 6) { return layer.msg('新密码至少 6 位'); }
+                if (n !== n2) { return layer.msg('两次输入的新密码不一致'); }
+
+                var li = layer.msg('处理中…', {icon: 16, shade: 0.01, time: 0});
+                $.post(API + 'changePass', { password: o, newPassword: n, newPassword2: n2 }, function (res) {
+                    layer.close(li);
+                    if (res && res.code == 1) {
+                        layer.close(index);
+                        layer.msg('密码已修改');
+                    } else {
+                        layer.alert((res && res.msg) || '修改失败');
                     }
+                }, 'json').fail(function (xhr) {
+                    layer.close(li);
+                    layer.alert('请求失败：HTTP ' + (xhr && xhr.status));
                 });
             }
-            layer.msg(data.msg);
         });
     }
 
-
-    function getstate(){
-        $.post("index.php?s=/admin/index/getSettings",function (data) {
-            console.log(data);
-            if (data.code==1){
-                $("#user").val(data.data.user);
-                $("#pass").val(data.data.pass);
-                $("#notifyUrl").val(data.data.notifyUrl);
-                $("#returnUrl").val(data.data.returnUrl);
-                $("#key").val(data.data.key);
-                $("#close").val(data.data.close);
-                $("#payQf").val(data.data.payQf);
-
-
-                if (data.data.wxpay!=""){
-                    $('#wximg').attr('src', "index.php?s=/enQrcode&url=" + encodeURIComponent(data.data.wxpay));
+    function regenKey() {
+        if (ROLE !== 'user') { return; }
+        layer.confirm('重置后旧密钥立即失效，需要同步更新发卡站与监控端。确定继续？', function (index) {
+            layer.close(index);
+            var li = layer.msg('处理中…', {icon: 16, shade: 0.01, time: 0});
+            $.post(API + 'regenKey', {}, function (res) {
+                layer.close(li);
+                if (res && res.code == 1) {
+                    $('#key').val(res.data.key);
+                    layer.alert('新密钥：<br><b style="word-break:break-all">' + res.data.key + '</b>', {title: '已重置'});
+                } else {
+                    layer.alert((res && res.msg) || '重置失败');
                 }
-                if (data.data.zfbpay!=""){
-                    $('#zfbimg').attr('src', "index.php?s=/enQrcode&url=" + encodeURIComponent(data.data.zfbpay));
-                }
-                layui.form.render();
-
-
-            }
+            }, 'json').fail(function (xhr) {
+                layer.close(li);
+                layer.alert('请求失败：HTTP ' + (xhr && xhr.status));
+            });
         });
     }
-    getstate();
 </script>

@@ -74,23 +74,39 @@
 
 
     $.post("index.php?s=/admin/index/getSettings",function (data) {
-        console.log(data);
-        if (data.code==1){
-            if (data.data.jkstate == -1){
-                $("#jkstate").val("监控端未绑定，请您扫码绑定");
-            }else if (data.data.jkstate == 0){
-                $("#jkstate").val("监控端已掉线，请您检查App是否正常运行");
-            }else if (data.data.jkstate == 1){
-                $("#jkstate").val("运行正常");
-            }
-
-            $("#lastheart").val(formatDate(data.data.lastheart));
-            $("#lastpay").val(formatDate(data.data.lastpay));
-
-            var img = window.location.host+"/"+data.data.key;
-
-            $("#input").val(img);
-            $("#pzqrcode").attr("src","index.php?s=/enQrcode&url=" + encodeURIComponent(img));
+        if (!data || data.code != 1) {
+            layer.alert('读取监控端配置失败：' + ((data && data.msg) ? data.msg : '接口未返回有效数据'));
+            return;
         }
+        if (data.data.jkstate == -1){
+            $("#jkstate").val("监控端未绑定，请您扫码绑定");
+        }else if (data.data.jkstate == 0){
+            $("#jkstate").val("监控端已掉线，请您检查App是否正常运行");
+        }else if (data.data.jkstate == 1){
+            $("#jkstate").val("运行正常");
+        }
+
+        $("#lastheart").val(formatDate(data.data.lastheart));
+        $("#lastpay").val(formatDate(data.data.lastpay));
+
+        // 绑定地址优先用后端下发的完整地址（含协议），缺失时再本地拼接；
+        // key 为空时不再拼出 "host//" 这种无法绑定的二维码
+        var bind = data.data.bindUrl || '';
+        if (!bind && data.data.key) {
+            bind = window.location.protocol + '//' + window.location.host + '/' + data.data.key;
+        }
+
+        $("#input").val(bind);
+
+        if (data.data.bindImg) {
+            $("#pzqrcode").attr("src", data.data.bindImg);
+        } else if (bind !== '') {
+            $("#pzqrcode").attr("src", "index.php?s=/enQrcode&url=" + encodeURIComponent(bind));
+        } else {
+            $("#pzqrcode").removeAttr("src");
+        }
+    }, "json").fail(function (xhr) {
+        layer.alert('读取监控端配置失败：HTTP ' + (xhr && xhr.status)
+            + '<br><span style="font-size:12px;color:#999">若为 500，说明服务端读取配置时出错。</span>');
     });
 </script>

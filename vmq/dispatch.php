@@ -1,7 +1,7 @@
 <?php
 /**
  * ============================================================================
- * V免签（/vmq）请求分流器
+ * 青柚支付（/vmq）请求分流器
  * ----------------------------------------------------------------------------
  * 存放位置：/acgfaka/vmq/dispatch.php
  * 调用方式：由 /acgfaka/index.php 顶部 include（try/catch 包裹，出错不影响发卡站）
@@ -16,9 +16,9 @@
  *   因此在 /vmq/ 下放入口 index.php 永远不会被执行（这解释了之前的 403/404）。
  *
  * 【本文件做什么】
- *   在唯一可执行的根入口里，按 URL 前缀 /vmq 把请求交还给 V免签（ThinkPHP 8）：
+ *   在唯一可执行的根入口里，按 URL 前缀 /vmq 把请求交还给 青柚支付（ThinkPHP 8）：
  *     /vmq/                              -> 302 到 /vmq/public/index.html
- *     /vmq/public/index.php[/路径]       -> require V免签 public/index.php
+ *     /vmq/public/index.php[/路径]       -> require 青柚支付 public/index.php
  *     /vmq/public/index.php?s=/xxx       -> 同上（兼容模式路由）
  *     /vmq/public/静态文件               -> 兜底输出（正常已由 Nginx 返回）
  *   请求不以 /vmq 开头时立即 return —— 对异次元发卡零影响。
@@ -41,13 +41,13 @@ if (!is_string($__vmq_path) || $__vmq_path === '') {
 $__vmq_prefix_len = strlen($__vmq_prefix);
 if ($__vmq_path !== $__vmq_prefix
     && strncmp($__vmq_path, $__vmq_prefix . '/', $__vmq_prefix_len + 1) !== 0) {
-    return;                                     // 不是 V免签的请求，交回 acg-faka
+    return;                                     // 不是 青柚支付的请求，交回 acg-faka
 }
 
 if (!is_file($__vmq_entry)) {
     http_response_code(500);
     header('Content-Type: text/plain; charset=UTF-8');
-    exit("V免签入口缺失：{$__vmq_entry}\n请确认部署包已解压到 /acgfaka/vmq/（该目录下应有 public/ 子目录）。");
+    exit("青柚支付入口缺失：{$__vmq_entry}\n请确认部署包已解压到 /acgfaka/vmq/（该目录下应有 public/ 子目录）。");
 }
 
 /* 应用内相对路径：'' 或 '/public/xxx' 或 '/index.php/xxx' */
@@ -166,4 +166,4 @@ if (is_file($__vmq_file)) {
  * ------------------------------------------------------------------------ */
 http_response_code(404);
 header('Content-Type: text/plain; charset=UTF-8');
-exit('V免签：路径 ' . $__vmq_path . ' 在 public/ 下没有对应文件。');
+exit('青柚支付：路径 ' . $__vmq_path . ' 在 public/ 下没有对应文件。');

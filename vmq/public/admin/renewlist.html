@@ -1,0 +1,338 @@
+<div id="renewTop" style="display:none;margin-bottom:12px;"></div>
+
+<div class="layui-form layui-form-pane" action="">
+    <div class="layui-form-item">
+        <div class="layui-inline">
+            <label class="layui-form-label">订单状态</label>
+            <div class="layui-input-inline">
+                <select id="state" lay-filter="state">
+                    <option value="">不限制</option>
+                    <option value="0">待支付</option>
+                    <option value="1">已支付</option>
+                    <option value="-1">已关闭</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-inline">
+            <button class="layui-btn layui-btn-primary" id="btnRefresh" type="button">刷新</button>
+        </div>
+        <div class="layui-inline" id="adminTip">
+            <span class="layui-word-aux">用户续费款进入「系统设置」中配置的微信 / 支付宝收款码；监控端识别到账后自动开通。</span>
+        </div>
+    </div>
+</div>
+
+<table id="renewTable" lay-filter="renewTable"></table>
+
+<script type="text/html" id="stateTpl">
+    {{# if(d.state == 1){ }}
+    <span style="color:#059669">已支付</span>
+    {{# } else if(d.state == 0){ }}
+    <span style="color:#ea580c">待支付</span>
+    {{# } else { }}
+    <span style="color:#9ca3af">已关闭</span>
+    {{# } }}
+</script>
+
+<script type="text/html" id="barTpl">
+    {{# if(d.state != 1){ }}
+    <a class="layui-btn layui-btn-xs" lay-event="bd">补单</a>
+    {{# } }}
+    <a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</a>
+</script>
+
+<script>
+    var API = 'index.php?s=/admin/index/';
+    var ROLE = 'user';
+    var renewInfo = null;
+    var pollTimer = null;
+
+    layui.use(['table', 'layer', 'form'], function () {
+        var table = layui.table, layer = layui.layer, form = layui.form;
+        var inst = null;
+
+        function money(v) {
+            return '￥' + Number(v || 0).toFixed(2);
+        }
+
+        function renderTop() {
+            if (ROLE !== 'user' || !renewInfo) {
+                $('#renewTop').hide();
+                $('#adminTip').show();
+                return;
+            }
+            $('#adminTip').hide();
+
+            var d = renewInfo;
+            var color = d.expired ? '#dc2626' : (d.daysLeft <= 3 ? '#ea580c' : '#059669');
+            var stateText = d.expired
+                ? '<b style="color:#dc2626">已到期，下单接口已停止收款</b>'
+                : '剩余 <b style="color:' + color + '">' + d.daysLeft + '</b> 天';
+
+            var canPay = d.wxOk || d.zfbOk;
+            var btn = canPay
+                ? '<button class="layui-btn" onclick="startRenew()">立即续费 ' + money(d.renewPrice) + ' / ' + d.renewMonths + ' 个月</button>'
+                : '<button class="layui-btn layui-btn-disabled" disabled>平台未配置收款码</button>';
+
+            var pending = '';
+            if (d.pending) {
+                pending = '<div style="margin-top:8px;color:#c2410c;">有一笔待支付续费单（' + money(d.pending.reallyPrice) + '，剩余 '
+                    + Math.ceil(d.pending.leftSeconds / 60) + ' 分钟），'
+                    + '<a href="javascript:;" style="text-decoration:underline;" onclick="resumePending()">继续支付</a></div>';
+            }
+
+            $('#renewTop').html(
+                '<div style="padding:12px 16px;border-radius:4px;background:#f8fafc;border:1px solid #e5e7eb;">'
+                + '<div style="font-size:14px;">账号 <b>' + (d.username || '') + '</b> 有效期至 <b>' + (d.expireText || '—') + '</b>'
+                + ' &nbsp;|&nbsp; ' + stateText
+                + ' &nbsp;|&nbsp; 续费金额 <b>' + money(d.renewPrice) + '</b> / ' + d.renewMonths + ' 个月</div>'
+                + '<div style="margin-top:10px;">' + btn + '</div>'
+                + pending
+                + '<div style="margin-top:8px;color:#94a3b8;font-size:12px;">续费款支付到平台收款码，监控端识别到账后自动开通；请务必按页面显示的金额支付。</div>'
+                + '</div>'
+            ).show();
+        }
+
+        function loadInfo(cb) {
+            $.post(API + 'getRenewInfo', function (res) {
+                if (res && res.code == 1) {
+                    renewInfo = res.data;
+                    ROLE = (renewInfo.role === 'admin') ? 'admin' : 'user';
+                    renderTop();
+                }
+                if (cb) { cb(); }
+            }, 'json').fail(function () { if (cb) { cb(); } });
+        }
+
+        function buildTable() {
+            var cfg = {
+                elem: '#renewTable',
+                height: ROLE === 'admin' ? 'full-180' : 'full-260',
+                url: API + 'getRenewOrders',
+                where: { state: $('#state').val() },
+                page: true,
+                limit: 20,
+                cols: [[
+                    { field: 'order_id', title: '续费订单号', minWidth: 190 }
+                ]]
+            };
+
+            if (ROLE === 'admin') {
+                cfg.cols[0].push({ field: 'user_name', title: '用户', minWidth: 110 });
+            }
+
+            cfg.cols[0].push(
+                { field: 'type', title: '方式', width: 90, templet: function (d) { return d.type == 1 ? '微信' : '支付宝'; } },
+                { field: 'amount', title: '应付', width: 90, align: 'center', templet: function (d) { return money(d.amount); } },
+                { field: 'really_price', title: '实付', width: 90, align: 'center', templet: function (d) { return money(d.really_price); } },
+                { field: 'months', title: '时长', width: 80, align: 'center', templet: function (d) { return d.months + ' 个月'; } },
+                { field: 'state', title: '状态', width: 90, align: 'center', templet: '#stateTpl' },
+                { field: 'create_text', title: '创建时间', minWidth: 165 },
+                { field: 'pay_text', title: '支付时间', minWidth: 165 }
+            );
+
+            if (ROLE === 'admin') {
+                cfg.cols[0].push({ title: '操作', width: 140, toolbar: '#barTpl', fixed: 'right' });
+            }
+
+            inst = table.render(cfg);
+        }
+
+        function reload() {
+            if (inst) { inst.reload({ where: { state: $('#state').val() } }); }
+        }
+
+        $('#btnRefresh').on('click', function () {
+            loadInfo(function () { reload(); });
+        });
+        form.on('select(state)', reload);
+
+        table.on('tool(renewTable)', function (obj) {
+            var d = obj.data;
+            if (obj.event === 'bd') {
+                layer.confirm('确认已收到该笔款项？补单后将为用户立即开通 ' + d.months + ' 个月。', function (index) {
+                    layer.close(index);
+                    var idx = layer.msg('处理中…', { icon: 16, shade: 0.01, time: 0 });
+                    $.post(API + 'setRenewBd', 'id=' + d.id, function (res) {
+                        layer.close(idx);
+                        if (res && res.code === 1) {
+                            layer.msg(res.msg || '补单成功');
+                            reload();
+                        } else {
+                            layer.alert((res && res.msg) || '补单失败');
+                        }
+                    }, 'json').fail(function (xhr) {
+                        layer.close(idx);
+                        layer.alert('请求失败：HTTP ' + (xhr && xhr.status));
+                    });
+                });
+            } else if (obj.event === 'del') {
+                layer.confirm('仅删除记录，不会追回已开通的时长。确定删除？', function (index) {
+                    layer.close(index);
+                    $.post(API + 'delRenewOrder', 'id=' + d.id, function (res) {
+                        if (res && res.code === 1) {
+                            layer.msg('已删除');
+                            reload();
+                        } else {
+                            layer.alert((res && res.msg) || '删除失败');
+                        }
+                    }, 'json');
+                });
+            }
+        });
+
+        // 首屏：先确认身份与到期信息，再渲染表格
+        loadInfo(function () {
+            buildTable();
+            form.render();
+            // 若有未完成的待支付单，直接弹出继续支付
+            if (renewInfo && renewInfo.pending && ROLE === 'user') {
+                showPay(renewInfo.pending);
+            }
+        });
+    });
+
+    /** 弹出支付层 */
+    function showPay(p) {
+        if (!p || !p.orderId) { return; }
+        var typeName = (Number(p.type) === 1) ? '微信' : '支付宝';
+        var left = parseInt(p.leftSeconds, 10);
+        if (isNaN(left) || left <= 0) { left = 300; }
+
+        // 优先用接口下发的 data URI，图片接口异常时续费码也照样能显示
+        var qr = p.payImg || ("index.php?s=/enQrcode&url=" + encodeURIComponent(p.payUrl || ''));
+        var html =
+            '<div style="padding:14px 18px 4px;text-align:center;">'
+            + '<div style="color:#475569;">请使用 <b>' + typeName + '</b> 扫码支付</div>'
+            + '<img src="' + qr + '" style="width:200px;height:200px;margin:10px auto;display:block;border:1px solid #eee;"/>'
+            + '<div style="margin-top:4px;">应付金额：<b style="color:#dc2626;font-size:22px;">￥' + Number(p.reallyPrice).toFixed(2) + '</b></div>'
+            + '<div style="color:#94a3b8;font-size:12px;margin-top:6px;">请务必按此金额支付，金额不符无法自动开通</div>'
+            + '<div id="renewState" style="margin-top:10px;color:#ea580c;">等待支付…（剩余 <b id="renewLeft">' + left + '</b> 秒）</div>'
+            + '</div>';
+
+        var idx = layer.open({
+            type: 1,
+            title: '续费支付',
+            area: ['340px', 'auto'],
+            content: html,
+            end: function () {
+                if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+            }
+        });
+
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+
+        // 本地倒计时
+        var countdown = setInterval(function () {
+            left--;
+            if (left < 0) {
+                clearInterval(countdown);
+                return;
+            }
+            var el = document.getElementById('renewLeft');
+            if (el) { el.innerHTML = left; }
+        }, 1000);
+
+        // 轮询服务端状态
+        pollTimer = setInterval(function () {
+            $.post(API + 'checkRenew', { orderId: p.orderId }, function (res) {
+                if (!res) { return; }
+                if (res.code == 1 && res.data && res.data.state == 1) {
+                    clearInterval(pollTimer); pollTimer = null;
+                    clearInterval(countdown);
+                    layer.close(idx);
+                    layer.msg('支付成功，有效期至 ' + (res.data.expireText || ''));
+                    loadAfterPay();
+                    return;
+                }
+                if (res.data && res.data.state == -1) {
+                    clearInterval(pollTimer); pollTimer = null;
+                    clearInterval(countdown);
+                    var s = document.getElementById('renewState');
+                    if (s) { s.innerHTML = '<span style="color:#dc2626">订单已超时，请重新下单</span>'; }
+                }
+            }, 'json');
+        }, 3000);
+    }
+
+    function loadAfterPay() {
+        $.post(API + 'getRenewInfo', function (res) {
+            if (res && res.code == 1) {
+                renewInfo = res.data;
+                ROLE = (renewInfo.role === 'admin') ? 'admin' : 'user';
+                // 到期信息已变化，重载本页以刷新顶部卡片与记录
+                // r= 是重载用的随机串，仅用于绕过缓存，不参与业务
+                setTimeout(function () {
+                    $('#LAY_preview').load('admin/renewlist.html?r=' + Date.now());
+                }, 800);
+            }
+        }, 'json');
+    }
+
+    /** 继续支付上一笔未完成的续费单 */
+    function resumePending() {
+        if (renewInfo && renewInfo.pending) {
+            showPay(renewInfo.pending);
+        }
+    }
+
+    /** 发起续费：先选支付方式，再下单 */
+    function startRenew() {
+        if (!renewInfo) { return; }
+        if (!renewInfo.wxOk && !renewInfo.zfbOk) {
+            layer.alert('平台尚未配置收款码，请联系管理员');
+            return;
+        }
+
+        var radios = '';
+        if (renewInfo.wxOk) {
+            radios += '<label style="margin-right:18px;cursor:pointer;"><input type="radio" name="rt" value="1" checked> 微信支付</label>';
+        }
+        if (renewInfo.zfbOk) {
+            radios += '<label style="cursor:pointer;"><input type="radio" name="rt" value="2"' + (renewInfo.wxOk ? '' : ' checked') + '> 支付宝</label>';
+        }
+
+        layer.open({
+            type: 1,
+            title: '确认续费',
+            area: ['380px', 'auto'],
+            content:
+                '<div style="padding:18px 18px 4px;">'
+                + '<div style="margin-bottom:12px;">时长：<b>' + renewInfo.renewMonths + ' 个月</b>'
+                + ' &nbsp;|&nbsp; 金额：<b style="color:#dc2626;">￥' + Number(renewInfo.renewPrice).toFixed(2) + '</b></div>'
+                + '<div class="layui-form-item" style="margin-bottom:0;">' + radios + '</div>'
+                + '<div style="color:#94a3b8;font-size:12px;margin-top:10px;">下单后请在 5 分钟内扫码支付，超时订单自动关闭。</div>'
+                + '</div>',
+            btn: ['去支付', '取消'],
+            yes: function (index) {
+                var t = parseInt($('input[name=rt]:checked').val(), 10);
+                if (t !== 1 && t !== 2) { t = 1; }
+                layer.close(index);
+                createRenewOrder(t);
+            }
+        });
+    }
+
+    function createRenewOrder(type) {
+        var idx = layer.msg('下单中…', { icon: 16, shade: 0.01, time: 0 });
+        $.post(API + 'createRenew', { type: type }, function (res) {
+            layer.close(idx);
+            if (!res || res.code != 1) {
+                layer.alert((res && res.msg) || '下单失败');
+                return;
+            }
+            var d = res.data;
+            showPay({
+                orderId: d.orderId,
+                payUrl: d.payUrl,
+                payImg: d.payImg,
+                type: d.type,
+                reallyPrice: d.reallyPrice,
+                leftSeconds: 300
+            });
+        }, 'json').fail(function (xhr) {
+            layer.close(idx);
+            layer.alert('请求失败：HTTP ' + (xhr && xhr.status));
+        });
+    }
+</script>

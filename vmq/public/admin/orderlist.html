@@ -25,7 +25,9 @@
             </select>
         </div>
     </div>
-
+    <div class="layui-inline">
+        <button class="layui-btn layui-btn-primary" id="btnRefresh" type="button">刷新</button>
+    </div>
 
 </div>
 </div>
@@ -76,27 +78,51 @@
         layer.alert(msg, {title: '补单结果', area: ['420px', 'auto'], shadeClose: true});
     }
 
-    var myTable,table,form;
+        var myTable,table,form,ROLE='user';
+
+        // 筛选条件直接拼进请求地址，避免 table 的 where 合并行为在不同 layui 版本下不一致
+        function buildUrl() {
+            return 'index.php?s=/admin/index/getOrders'
+                + '&type=' + encodeURIComponent($("#type").val() || '')
+                + '&state=' + encodeURIComponent($("#state").val() || '');
+        }
     layui.use(['form','table','laydate'], function(){
         table = layui.table;
         form = layui.form;
 
-        //第一个实例
-        myTable = table.render({
-            elem: '#demo'
-            ,height: 'full-160'
-            ,url: 'index.php?s=/admin/index/getOrders'
-            ,toolbar: '#toolbarDemo'
-            ,where: {
-                state:$("#state").val(),
-                type:$("#type").val()
+        // 先确认身份：普通用户不显示「删除所有过期订单」等全局操作
+        $.post("index.php?s=/me", function (me) {
+            ROLE = (me && me.code == 1 && me.data && me.data.role === 'admin') ? 'admin' : 'user';
+            initTable();
+        }, "json").fail(function () {
+            ROLE = 'user';
+            initTable();
+        });
+
+        function initTable() {
+            var cfg = {
+                elem: '#demo'
+                ,height: 'full-160'
+                ,url: buildUrl()
+                // 筛选条件只放在 url 里：若同时用 where 传，layui 会拼出重复参数
+                // （type=1&type=），PHP 取最后一个空值，筛选就失效了
+                ,where: {}
+                ,cols: [[ //表头
+                    {field: 'create_date', title: '创建时间',minWidth:160,templet: function(d){
+                            return formatDate(d.create_date);
+                        }
+                    },
+                    {field: 'pay_id', title: '商户编号',minWidth:180}
+                ]]
+                ,page:true
+            };
+
+            if (ROLE === 'admin') {
+                cfg.toolbar = '#toolbarDemo';
+                cfg.cols[0].push({field: 'user_name', title: '归属账号',minWidth:110});
             }
-            ,cols: [[ //表头
-                {field: 'create_date', title: '创建时间',minWidth:160,templet: function(d){
-                        return formatDate(d.create_date);
-                    }
-                },
-                {field: 'pay_id', title: '商户编号',minWidth:180},
+
+            cfg.cols[0].push(
                 {field: 'order_id', title: '云端订单编号',minWidth:180},
                 {field: 'type', title: '支付方式',minWidth:100,templet: function(d){
                         if (d.type=="1"){
@@ -108,8 +134,6 @@
                 },
                 {field: 'price', title: '订单金额',minWidth:100, align:'center'},
                 {field: 'really_price', title: '实际金额',minWidth:100, align:'center'},
-
-
                 {field: 'state', title: '状态',minWidth:80,templet: function(d){
                         if (d.state=="2"){
                             return '<span style="color: orange">通知失败</span>';
@@ -122,12 +146,25 @@
                         }
                     }
                 },
-
                 {title: '操作', minWidth: 120, align:'center', toolbar: '#barDemo'}
+            );
 
-            ]]
-            ,page:true
+            myTable = table.render(cfg);
+            form.render();
+        }
+
+        $('#btnRefresh').on('click', function () {
+            if (myTable) { reload(); }
         });
+
+        function reload() {
+            // 换筛选条件后必须回到第 1 页，否则停留在第 N 页会看起来"没筛出来"
+            myTable.reload({
+                url: buildUrl(),
+                where: {},
+                page: { curr: 1 }
+            });
+        }
 
         //监听行工具事件
         table.on('tool(test)', function(obj){ //注：tool 是工具条事件名，test 是 table 原始容器的属性 lay-filter="对应的值"
@@ -150,12 +187,7 @@
                     $.post("index.php?s=/admin/index/setBd", "id=" + data.id, function (res) {
                         layer.close(loading);
                         if (res && res.code == 1){
-                            myTable.reload({
-                                where: {
-                                    state: $("#state").val(),
-                                    type: $("#type").val()
-                                }
-                            });
+                            reload();
                         }
                         showBdResult(res);
                     }, "json").fail(function(xhr){
@@ -165,6 +197,7 @@
                 });
             }else if(layEvent === 'del'){
                 layer.confirm('确定要删除订单吗？', function(index){
+                    layer.close(index);
                     layer.msg('操作中', {
                         icon: 16
                         ,shade: 0.01
@@ -173,51 +206,30 @@
                     $.post("index.php?s=/admin/index/delOrder","id="+data.id,function (data) {
                         if (data.code==1){
                             layer.msg("操作成功！");
-                            myTable.reload({
-                                where: {
-                                    state:$("#state").val(),
-                                    type:$("#type").val()
-                                }
-                            });
+                            reload();
                         }else{
                             layer.msg(data.msg);
                         }
-
-
-
                     });
 
-                    console.log(data.id);
                 });
             }
         });
-        form.on('select(state)', function(data){
-            myTable.reload({
-                where: {
-                    state:$("#state").val(),
-                    type:$("#type").val()
-                }
-            });
 
+        form.on('select(state)', function(data){
+            if (myTable) { reload(); }
         });
 
         form.on('select(type)', function(data){
-            myTable.reload({
-                where: {
-                    state:$("#state").val(),
-                    type:$("#type").val()
-                }
-            });
-
+            if (myTable) { reload(); }
         });
 
-
-        //头工具栏事件
+        //头工具栏事件（仅管理员可触发，普通用户不渲染该工具栏）
         table.on('toolbar(test)', function(obj){
-            var checkStatus = table.checkStatus(obj.config.id);
             switch(obj.event){
                 case 'delGq':
                     layer.confirm('确定要删除所有过期订单吗？', function(index){
+                        layer.close(index);
                         layer.msg('操作中', {
                             icon: 16
                             ,shade: 0.01
@@ -226,12 +238,7 @@
                         $.post("index.php?s=/admin/index/delGqOrder",function (data) {
                             if (data.code==1){
                                 layer.msg("操作成功！");
-                                myTable.reload({
-                                    where: {
-                                        state:$("#state").val(),
-                                        type:$("#type").val()
-                                    }
-                                });
+                                reload();
                             }else{
                                 layer.msg(data.msg);
                             }
@@ -243,6 +250,7 @@
                     break;
                 case 'delLast':
                     layer.confirm('确定要删除七天前的所有订单吗？', function(index){
+                        layer.close(index);
                         layer.msg('操作中', {
                             icon: 16
                             ,shade: 0.01
@@ -251,12 +259,7 @@
                         $.post("index.php?s=/admin/index/delLastOrder",function (data) {
                             if (data.code==1){
                                 layer.msg("操作成功！");
-                                myTable.reload({
-                                    where: {
-                                        state:$("#state").val(),
-                                        type:$("#type").val()
-                                    }
-                                });
+                                reload();
                             }else{
                                 layer.msg(data.msg);
                             }
@@ -267,9 +270,6 @@
                     break;
             };
         });
-
-
-        form.render();
 
     });
 

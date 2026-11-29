@@ -2423,5 +2423,69 @@ location = /appHeart { rewrite ^ $vmq_public/index.php?s=/appHeart&$args last; }
 location = /appPush  { rewrite ^ $vmq_public/index.php?s=/appPush&$args last; }
 ```
 
+# Cloudflare + 虚拟主机配置 SSL 证书与 HTTPS 访问指南
 
+本文档总结了在域名托管于 Cloudflare 的情况下，为虚拟主机配置 SSL 证书（PEM/KEY）并实现 HTTPS 正常访问的完整流程，以及常见问题的排查方案。
 
+---
+
+## 第一部分：配置步骤
+
+### 1. 申请 Cloudflare Origin CA 证书
+这是专门用于加密 Cloudflare 边缘节点与源站（虚拟主机）之间流量的免费证书。
+1. 登录 Cloudflare 控制台，进入 **SSL/TLS** > **源服务器**。
+2. 点击 **创建证书**。
+3. 私钥类型选择 **RSA**。
+4. 密钥格式**必须选择 PEM**（兼容绝大多数虚拟主机面板）。
+5. 点击创建后，**立即复制并妥善保存**“源证书”和“私钥”两段文本（私钥关闭页面后将无法再次查看）。
+
+### 2. 在虚拟主机面板配置证书
+1. 登录虚拟主机控制面板（如 cPanel、宝塔面板等）。
+2. 找到 **SSL/TLS** 或 **HTTPS 配置** 页面。
+3. 在对应的输入框中粘贴内容：
+   - **证书(PEM格式)**：粘贴 Cloudflare 提供的“源证书”完整内容（包含 `-----BEGIN CERTIFICATE-----` 和 `-----END CERTIFICATE-----`）。
+   - **密钥(KEY)**：粘贴 Cloudflare 提供的“私钥”完整内容。
+4. 保存配置并启用 HTTPS。
+
+### 3. 配置 Cloudflare DNS 与 SSL 模式
+1. **开启代理**：进入 Cloudflare **DNS** 页面，确保你的域名 A 记录（或 CNAME 记录）指向源站 IP，且代理状态（小黄云）为**橙色（已代理）**。如果为灰色，流量将绕过 Cloudflare 直连源站。
+2. **设置 SSL 模式**：进入 **SSL/TLS** > **概述**，将加密模式设置为 **“完全 (严格)”**。这样 Cloudflare 会严格验证源站证书，确保端到端加密安全。
+
+### 4. 检查边缘证书状态
+1. 在 Cloudflare **SSL/TLS** > **边缘证书** 页面，确认 Universal SSL（通用证书）状态为 **“有效”**。
+2. 确认证书覆盖的主机名包含你的根域名和 `www` 子域名。
+
+---
+
+## 第二部分：可能遇到的问题及解决方案
+
+### 问题 1：网站打不开，提示 526 错误 (Invalid SSL certificate)
+**原因**：Cloudflare 处于“完全 (严格)”模式，但无法验证源站虚拟主机上的 SSL 证书（证书未正确加载、证书链不完整或主机面板不支持）。
+**解决方案**：
+
+1. **临时验证**：将 Cloudflare SSL 模式临时切换为 **“完全”**。如果能打开，说明是证书链信任问题。
+2. **补全根证书**：下载 [Cloudflare Origin CA 根证书](https://developers.cloudflare.com/ssl/static/origin_ca_rsa_root.pem)，尝试追加到虚拟主机面板的“证书(PEM格式)”末尾（部分主机可能不支持此拼接格式）。
+3. **终极方案**：如果还不行，放弃 Origin CA，直接使用虚拟主机面板自带的 **“Let's Encrypt证书”** 功能申请签发。Let's Encrypt 是公共信任的 CA，自带完整证书链，无兼容性问题。
+
+### 问题 2：HTTP 正常，HTTPS 无法访问（解析错误/连接超时）
+**原因**：DNS 记录缺失/错误，或源站 443 端口未开放、防火墙拦截了 Cloudflare IP。
+**解决方案**：
+
+1. 检查 Cloudflare DNS 记录是否指向正确的源站 IP，且小黄云为橙色。
+2. 使用本地 `curl` 命令直连源站测试 443 端口连通性：
+   ```bash
+   curl -svo /dev/null --resolve 你的域名:443:源站IP https://你的域名/
+   ```
+
+### 问题 3：根域名提示“不安全”，但 `www` 子域名提示安全
+
+**原因**：Cloudflare 免费通用 SSL 证书对根域名的覆盖出现异常或延迟（常见于 `dpdns.org` 等特殊公共后缀域名）。
+**解决方案**：
+
+1. **检查 HSTS 缓存**：在浏览器地址栏输入 `chrome://net-internals/#hsts`，在底部“Delete domain security policies”中输入根域名并删除。
+
+2. **触发重新签发**：在 Cloudflare 边缘证书页面，尝试禁用再启用 Universal SSL，触发证书重新部署。
+
+3. **验证证书详情**：点击边缘证书查看详情，确认“使用者”和“备用名称”中是否明确包含根域名。若确实缺失，建议为根域名单独配置高级证书管理器（付费），或改用 Let's Encrypt 证书。
+
+   

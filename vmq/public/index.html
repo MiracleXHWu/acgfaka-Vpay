@@ -2,13 +2,15 @@
 
 <html>
 <head>
-	<title>V免签</title>
+	<title>青柚支付</title>
 	<meta name="keywords" content="" />
 	<meta name="description" content="" />
 	<meta charset="utf-8" />
 	<link rel="shortcut icon" href="favicon.ico" />
 	<link rel="bookmark" href="favicon.ico" />
 	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+	<!-- 登录页构建标记：查源码搜 vmq-build-index 即可确认此文件是否已更新 -->
+	<meta name="vmq-build-index" content="20261129f" />
 	<link rel="stylesheet" href="assets/css/main.css" />
 	<noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
 </head>
@@ -21,7 +23,7 @@
 		</div>
 		<div class="content">
 			<div class="inner">
-				<h1>V免签</h1>
+				<h1>青柚支付</h1>
 
 				<p>个人用户收款解决方案</p>
 			</div>
@@ -29,33 +31,24 @@
 		<nav>
 			<ul>
 				<li><a href="#login">登录</a></li>
-				<li><a href="#about">简介</a></li>
+				<li><a href="#register">注册</a></li>
 			</ul>
 		</nav>
 	</header>
 
 	<div id="main">
 
-		<article id="about">
-			<h2 class="major">简介</h2>
-			<p>1、V免签为个人开发者提供支付宝、微信的免签约收款解决方案，用于个人开发者捐赠列表的自动更新使用。</p>
-			<p>2、V免签为开源免费产品，请勿二次出售。</p>
-			<p>3、V免签仅供交流学习使用，请勿用于商业用途。</p>
-			<p>4、请遵守相关法律法规，请勿用于非法用途。</p>
-			<p><input type="submit" value="获取V免签" class="" onclick="window.location.href='https://github.com/szvone/vmqphp'"/></p>
-		</article>
-
-
+		<!-- 登录：管理员与普通用户共用同一个入口，由后端按账号归属分流 -->
 		<article id="login">
 			<h2 class="major">登录</h2>
-			<form method="post" action="javascript:login();">
+			<form method="post" action="javascript:doLogin();">
 				<div class="field half first">
 					<label for="user">账号</label>
-					<input type="text" name="user" id="user" />
+					<input type="text" name="user" id="user" autocomplete="username" />
 				</div>
 				<div class="field half">
 					<label for="pass">密码</label>
-					<input type="password" name="pass" id="pass" />
+					<input type="password" name="pass" id="pass" autocomplete="current-password" />
 				</div>
 
 				<ul class="actions">
@@ -63,16 +56,47 @@
 					<li><input type="reset" value="清空" /></li>
 				</ul>
 			</form>
-			<br>
+			<ul class="alt" style="margin-top:1.2em;">
+				<li>还没有账号？<a href="#register">立即注册</a>（新用户赠送试用期）</li>
+				<li>忘记密码？请联系管理员在「用户管理」中重置。</li>
+			</ul>
 			<div id="result" role="dialog">
-				<p color class="h5 margin-top-sm text-black-hint" id="msg"></p>
+				<p class="h5 margin-top-sm text-black-hint" id="msg"></p>
 			</div>
+		</article>
+
+		<!-- 注册：与登录卡片同风格，仅多一个确认密码 -->
+		<article id="register">
+			<h2 class="major">注册</h2>
+			<form method="post" action="javascript:doRegister();">
+				<div class="field">
+					<label for="ruser">账号</label>
+					<input type="text" name="ruser" id="ruser" autocomplete="username" placeholder="3-20 位，字母开头，可含字母、数字、下划线" />
+				</div>
+				<div class="field half first">
+					<label for="rpass">密码</label>
+					<input type="password" name="rpass" id="rpass" autocomplete="new-password" placeholder="至少 6 位" />
+				</div>
+				<div class="field half">
+					<label for="rpass2">确认密码</label>
+					<input type="password" name="rpass2" id="rpass2" autocomplete="new-password" />
+				</div>
+
+				<ul class="actions">
+					<li><input type="submit" value="注册" class="special" /></li>
+					<li><input type="reset" value="清空" /></li>
+				</ul>
+			</form>
+			<ul class="alt" style="margin-top:1.2em;">
+				<li>账号名不可使用管理员账号（含 admin），其余名称可自由选择。</li>
+				<li>已有账号？<a href="#login">返回登录</a></li>
+			</ul>
 		</article>
 
 	</div>
 
 	<footer id="footer">
-		<p class="copyright">&copy;2019 V免签</p>
+		<p class="copyright">&copy;2019 青柚支付</p>
 	</footer>
 
 </div>
@@ -84,6 +108,19 @@
 <script src="assets/js/util.js"></script>
 <script src="assets/js/main.js"></script>
 <script src="https://lib.baomitu.com/layer/3.1.1/layer.js"></script>
+<script>
+	// CDN 不可用时退化为原生弹窗，避免登录/注册按钮点了没有任何反馈
+	if (!window.layer) {
+		window.layer = {
+			msg: function (m) { alert(String(m).replace(/<[^>]+>/g, '')); },
+			alert: function (m) { alert(String(m).replace(/<[^>]+>/g, '')); },
+			confirm: function (c, opt, yes) { if (window.confirm(String(c).replace(/<[^>]+>/g, ''))) { if (yes) { yes(0); } } },
+			open: function () { return 0; },
+			close: function () {},
+			closeAll: function () {}
+		};
+	}
+</script>
 
 <style>
 	.outtext{
@@ -132,37 +169,81 @@
 		layer.alert("检测到搭建服务端出现问题：伪静态规则未设置！<br>请在宝塔面板-网站-设置-伪静态->选择thinkphp并保存!");
 	}
 
-	function login() {
-		try {
-			$.post("index.php?s=/login","user="+$("#user").val()+"&pass="+$("#pass").val(),function (data) {
-				layer.msg(data.msg);
-				if (data.code==1){
-					layer.confirm(
-							'<div style="color: red"><p>1、V免签为个人开发者提供支付宝、微信的免签约收款解决方案，用于个人开发者捐赠列表的自动更新使用。</p>\n' +
-							'<p>2、V免签为开源免费产品，请勿二次出售。</p>\n' +
-							'<p>3、V免签仅供交流学习使用，请勿用于商业用途。</p>\n' +
-							'<p>4、请遵守相关法律法规，请勿用于非法用途。</p>'+
-							'<p>5、如您不同意以上说明，请勿使用本程序，否则造成的一切后果请自行承担。</p></div>', {
-								btn: ['我同意并愿意遵守','我不同意'], //按钮
-								title:'使用协议'
-							}, function(){
-								window.location.href = "aaa.html";
+	// 记录登录动作中，避免重复提交
+	var busy = false;
 
-							}, function(){
-								layer.msg("请您自行删除本程序！")
-							});
-				}
+	function goPanel() {
+		layer.confirm(
+			'<div style="color: red"><p>1、青柚支付为个人开发者提供支付宝、微信的免签约收款解决方案，用于个人开发者捐赠列表的自动更新使用。</p>\n' +
+			'<p>2、青柚支付为开源免费产品，请勿二次出售。</p>\n' +
+			'<p>3、青柚支付仅供交流学习使用，请勿用于商业用途。</p>\n' +
+			'<p>4、请遵守相关法律法规，请勿用于非法用途。</p>'+
+			'<p>5、如您不同意以上说明，请勿使用本程序，否则造成的一切后果请自行承担。</p></div>', {
+				btn: ['我同意并愿意遵守','我不同意'], //按钮
+				title:'使用协议'
+			}, function(){
+				window.location.href = "aaa.html";
+			}, function(){
+				layer.msg("请您自行删除本程序！")
 			});
-
-
-
-
-
-		}catch (e) {
-			layer.alert("程序出错，请检查：<br>1、伪静态是否设置成功<br>2、是否设置好数据库账号密码并导入数据库脚本")
-		}
-
 	}
+
+	function doLogin() {
+		if (busy) { return; }
+		var u = $.trim($("#user").val());
+		var p = $("#pass").val();
+		if (u === "") { layer.msg("请输入账号"); return; }
+		if (p === "") { layer.msg("请输入密码"); return; }
+
+		busy = true;
+		$.post("index.php?s=/login", { user: u, pass: p }, function (data) {
+			busy = false;
+			if (data && data.code == 1) {
+				layer.msg("登录成功");
+				goPanel();
+			} else {
+				layer.msg((data && data.msg) ? data.msg : "登录失败");
+			}
+		}, "json").fail(function (xhr) {
+			busy = false;
+			layer.alert("请求失败：HTTP " + (xhr ? xhr.status : 0) + "<br>请检查伪静态与数据库配置");
+		});
+	}
+
+	function doRegister() {
+		if (busy) { return; }
+		var u = $.trim($("#ruser").val());
+		var p = $("#rpass").val();
+		var p2 = $("#rpass2").val();
+
+		if (u === "") { layer.msg("请输入账号"); return; }
+		if (p.length < 6) { layer.msg("密码至少 6 位"); return; }
+		if (p !== p2) { layer.msg("两次输入的密码不一致"); return; }
+
+		busy = true;
+		$.post("index.php?s=/register", { username: u, password: p, password2: p2 }, function (data) {
+			busy = false;
+			if (data && data.code == 1) {
+				layer.msg(data.msg || "注册成功");
+				goPanel();
+			} else {
+				layer.msg((data && data.msg) ? data.msg : "注册失败");
+			}
+		}, "json").fail(function (xhr) {
+			busy = false;
+			layer.alert("请求失败：HTTP " + (xhr ? xhr.status : 0) + "<br>请检查伪静态与数据库配置");
+		});
+	}
+
+	// 已登录时直接进入后台，避免重复登录
+	// 身份判定走 POST 的 me 接口，不缓存，因此跳转无需再拼时间戳参数
+	$(function () {
+		$.post("index.php?s=/me", function (data) {
+			if (data && data.code == 1) {
+				window.location.replace("aaa.html");
+			}
+		}, "json").fail(function () {});
+	});
 </script>
 </body>
 </html>

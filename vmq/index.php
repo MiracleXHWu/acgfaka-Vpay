@@ -11,7 +11,7 @@
  *   不依赖任何服务器对状态码的处理。
  *
  * 风险：
- *   纯新增/覆盖本文件，不触及 V免签源码与发卡入口。删除本文件即可回滚
+ *   纯新增/覆盖本文件，不触及 青柚支付源码与发卡入口。删除本文件即可回滚
  *   （届时 /vmq/ 会退回 index.html 或 403）。
  * ============================================================================
  */
@@ -36,7 +36,7 @@ if (!headers_sent()) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="0;url=<?php echo $target; ?>">
-<title>V免签</title>
+<title>青柚支付</title>
 <style>
   html,body{height:100%;margin:0}
   body{display:flex;align-items:center;justify-content:center;
@@ -46,7 +46,7 @@ if (!headers_sent()) {
 </style>
 </head>
 <body>
-  <p>正在进入 V免签，若未自动跳转请点击 <a id="go" href="<?php echo $target; ?>">这里</a>。</p>
+  <p>正在进入 青柚支付，若未自动跳转请点击 <a id="go" href="<?php echo $target; ?>">这里</a>。</p>
   <script>location.replace("<?php echo $target; ?>");</script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 <?php
 /**
- * 二维码图片识别接口（V免签 收款码上传专用）
+ * 二维码图片识别接口（青柚支付 收款码上传专用）
  *
- * 取代 public/qr-code/test.php，原因有三：
+ * 取代旧版 public/qr-code/test.php（该文件已删除），原因有三：
  *   1. 原文件开头检查 $_SESSION['think']，这是 ThinkPHP 5.1 的 Session 键名，
  *      TP8 下不存在，脚本直接输出 "error"；前端 JSON.parse("error") 抛异常，
  *      layer.msg('处理中', {time:0}) 的提示层永不关闭 → 一直转圈。

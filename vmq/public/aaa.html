@@ -2,34 +2,83 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>后台管理</title>
+    <title>管理后台</title>
     <meta name="renderer" content="webkit">
     <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=0" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="format-detection" content="telephone=no">
+    <!-- 前端构建标记：用来确认浏览器加载的不是旧缓存，控制台会打印同名版本 -->
+    <meta name="vmq-build" content="20261129f">
 
     <link rel="stylesheet" href="layui/css/layui.css"  media="all">
     <link rel="stylesheet" href="css/global.css?t=1531663423583-6" media="all">
-    <style type="text/css">ins.adsbygoogle{display:none!important;display:none}</style></head>
+    <style type="text/css">ins.adsbygoogle{display:none!important;display:none}</style>
+    <style>
+        /* 右上角身份区：徽标 + 账号名在同一行，flex 垂直居中，永不换行。
+           注意选择器要压过 layui 自带的 `.layui-nav .layui-nav-item a`(0,2,1)，
+           否则 padding / display 会被覆盖，文字会紧贴下拉箭头。 */
+        .layui-nav .layui-nav-item.vmq-account{
+            display:inline-flex;
+            align-items:center;
+            height:60px;
+        }
+        .layui-nav .layui-nav-item.vmq-account .vmq-account-link{
+            display:inline-flex;
+            align-items:center;
+            height:60px;
+            line-height:60px;
+            padding:0 36px 0 14px;   /* 右侧 36px 留给 layui 自动插入的下拉箭头 */
+            white-space:nowrap;
+        }
+        /* 身份徽标：统一使用 #009688（layui 默认绿），
+           与后台按钮、侧栏高亮同色，管理员与普通用户一致 */
+        .vmq-role{
+            display:inline-block;
+            min-width:56px;
+            padding:0 10px;
+            height:22px;
+            line-height:22px;
+            text-align:center;
+            border-radius:11px;
+            font-size:12px;
+            color:#fff;
+            background:#009688;
+            box-sizing:border-box;
+            flex:0 0 auto;
+        }
+        .vmq-role.is-user{background:#009688;}
+        .layui-nav .layui-nav-item.vmq-account .vmq-account-name{
+            display:inline-block;
+            margin-left:10px;
+            max-width:170px;
+            overflow:hidden;
+            text-overflow:ellipsis;
+            white-space:nowrap;
+            color:#fff;
+            vertical-align:middle;
+        }
+        /* 箭头贴右边，与账号名之间留出固定间距 */
+        .layui-nav .layui-nav-item.vmq-account .layui-nav-more{right:16px;}
+    </style></head>
 <body>
 <div class="layui-layout layui-layout-admin">
     <div class="layui-header header header-demo" summer>
         <div class="layui-main">
-            <span style="color: white;font-size: 30px;font-weight:100;line-height: 58px;font-family:Microsoft JhengHei">后台管理</span>
+            <span style="color: white;font-size: 30px;font-weight:100;line-height: 58px;font-family:Microsoft JhengHei">管理后台</span>
 
             <ul class="layui-nav layui-layout-right">
-                <li class="layui-nav-item">
-                    <a href="javascript:;">
-                      
-                        管理员
+                <!-- 徽标与账号名同处一个 li，避免两个 li 各自垂直居中造成错位 -->
+                <li class="layui-nav-item vmq-account">
+                    <a href="javascript:;" class="vmq-account-link">
+                        <span id="hdrRole" class="vmq-role">…</span>
+                        <span id="hdrName" class="vmq-account-name">…</span>
                     </a>
                     <dl class="layui-nav-child">
-                        <dd><a href="index.html">退出</a></dd>
+                        <dd><a href="javascript:doLogout();">退出</a></dd>
                     </dl>
                 </li>
-                <!-- <li class="layui-nav-item"><a href="">退出</a></li> -->
             </ul>
         </div>
     </div>
@@ -57,8 +106,8 @@
 
 
 
-                        
 
+                        
 
 
 
@@ -91,20 +140,6 @@
 </div>
 <script>
 
-
-    layui.use(['layer','element'], function(){
-        var $ = layui.$
-            ,setIframe = function(){
-            var height = $(window).height() - 370;
-            $('#demoAdmin').height(height);
-        };
-
-        setIframe();
-        $(window).on('resize', setIframe);
-
-
-
-    });
 </script>
 <script src="https://lib.baomitu.com/jquery/3.3.1/jquery.min.js"></script>
 <script src="js/llqrcode.js" type="text/javascript" charset="utf-8"></script>
@@ -121,65 +156,111 @@
         return url;
     }
 
-$("#LAY_preview").load("main.html")
+    // 当前身份：admin / user，供页面内逻辑判断（如隐藏平台统计）
+    window.VMQ_ROLE = 'user';
 
-$.post("index.php?s=/getMenu",function (data) {
-    console.log("getMenu response:", data);
-    
-    if (data == null || data == "") {
-        console.log("getMenu response is empty");
-        window.location.href = "index.html";
-        return;
+    // 排查用：确认加载的是新前端
+    console.log('[青柚支付] 后台前端 build=20261129f');
+
+    // 退出：先让服务端销毁会话，再跳回登录页
+    // （服务端已清空会话并过期 Cookie，登录页首屏的 me 为 POST 不会走缓存，
+    //  因此无需再往地址栏拼时间戳参数）
+    function doLogout() {
+        var go = function () {
+            window.location.replace("index.html");
+        };
+        $.post("index.php?s=/logout", go, "json").fail(go);
     }
-    
-    if (data.code == -1) {
-        console.log("getMenu error:", data.msg);
-        window.location.href = "index.html";
-        return;
-    }
-    
-    setTimeout(function () {
-        $.post("index.php?s=/admin/index/checkUpdate",function (data) {
-            if (data.code==1) {
 
-                layer.confirm(data.msg, {
-                    btn: ['去看看','算啦'],
-                    title:"有更新啦"
-                }, function(){
-                    window.location.href = data.data;
-                });
+    $("#LAY_preview").load("main.html");
 
+    // 先取身份，再拉菜单：避免普通用户看到管理员菜单
+    // 失败时重试一次：登录刚落 Cookie 的瞬间偶发丢失，重试可避免误跳登录页
+    function checkMe(retry) {
+        $.post("index.php?s=/me", function (me) {
+            if (!me || me.code != 1 || !me.data) {
+                console.warn("me 未通过：", me);
+                if (retry > 0) {
+                    setTimeout(function () { checkMe(retry - 1); }, 400);
+                    return;
+                }
+                window.location.replace("index.html");
+                return;
             }
+            window.VMQ_ROLE = me.data.role === 'admin' ? 'admin' : 'user';
+            $("#hdrName").text(me.data.username || '');
+            if (window.VMQ_ROLE === 'admin') {
+                $("#hdrRole").text("管理员").removeClass("is-user");
+            } else {
+                $("#hdrRole").text("普通用户").addClass("is-user");
+            }
+            loadMenu();
+        }, "json").fail(function (xhr) {
+            console.warn("me 请求失败：HTTP " + (xhr ? xhr.status : 0));
+            if (retry > 0) {
+                setTimeout(function () { checkMe(retry - 1); }, 400);
+                return;
+            }
+            window.location.replace("index.html");
         });
-    },500);
-
-
-    console.log(data);
-    var out_menu = "";
-    for (var i = 0;i<data.length;i++){
-        if (data[i].type=="menu"){
-            out_menu+='<li class="layui-nav-item layui-nav-itemed">';
-            out_menu+='<a class="" href="javascript:;">'+data[i].name+'</a>';
-            out_menu+='<dl class="layui-nav-child">';
-
-            for (var ii = 0;ii<data[i].node.length;ii++){
-                out_menu+='<dd><a onclick="$(\'#LAY_preview\').load(\''+data[i].node[ii].url+'\');">'+data[i].node[ii].name+'</a></dd>';
-            }
-            out_menu+='</dl>';
-            out_menu+='</li>';
-        } else{
-            out_menu+='<li class="layui-nav-item"><a onclick="$(\'#LAY_preview\').load(\''+data[i].url+'\');">'+data[i].name+'</a></li>';
-        }
     }
-    console.log(out_menu);
-    $("#v_menu").append(out_menu);
-    if (layui.element)
-        layui.element.render();
+    checkMe(1);
 
+    function loadMenu() {
+        $.post("index.php?s=/getMenu", function (data) {
+            console.log("getMenu response:", data);
 
-});
+            if (data == null || data == "") {
+                console.log("getMenu response is empty");
+                window.location.replace("index.html");
+                return;
+            }
+
+            if (data.code == -1) {
+                console.log("getMenu error:", data.msg);
+                window.location.replace("index.html");
+                return;
+            }
+
+            if (window.VMQ_ROLE === 'admin') {
+                setTimeout(function () {
+                    $.post("index.php?s=/admin/index/checkUpdate",function (data) {
+                        if (data.code==1) {
+
+                            layer.confirm(data.msg, {
+                                btn: ['去看看','算啦'],
+                                title:"有更新啦"
+                            }, function(){
+                                window.location.href = data.data;
+                            });
+
+                        }
+                    });
+                },500);
+            }
+
+            var out_menu = "";
+            for (var i = 0;i<data.length;i++){
+                if (data[i].type=="menu"){
+                    out_menu+='<li class="layui-nav-item layui-nav-itemed">';
+                    out_menu+='<a class="" href="javascript:;">'+data[i].name+'</a>';
+                    out_menu+='<dl class="layui-nav-child">';
+
+                    for (var ii = 0;ii<data[i].node.length;ii++){
+                        out_menu+='<dd><a onclick="$(\'#LAY_preview\').load(\''+data[i].node[ii].url+'\');">'+data[i].node[ii].name+'</a></dd>';
+                    }
+                    out_menu+='</dl>';
+                    out_menu+='</li>';
+                } else{
+                    out_menu+='<li class="layui-nav-item"><a onclick="$(\'#LAY_preview\').load(\''+data[i].url+'\');">'+data[i].name+'</a></li>';
+                }
+            }
+            $("#v_menu").append(out_menu);
+            if (layui.element)
+                layui.element.render();
+        });
+    }
 </script>
-
 
 
 

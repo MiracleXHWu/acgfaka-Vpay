@@ -1,3 +1,5 @@
+<div id="uBanner" style="display:none;margin:0 0 10px;padding:10px 14px;border-radius:4px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:13px;"></div>
+
 <div class="layui-row layui-col-space10 panel_box">
     <div class="panel layui-col-xs12 layui-col-sm6 layui-col-md4 layui-col-lg2">
         <a href="javascript:;">
@@ -66,6 +68,40 @@
             </div>
         </a>
     </div>
+    <!-- 以下三张为平台级统计，仅管理员可见 -->
+    <div class="panel layui-col-xs12 layui-col-sm6 layui-col-md4 layui-col-lg2 admin-only-card">
+        <a href="javascript:;">
+            <div class="panel_icon layui-bg-green">
+                <i class="layui-icon layui-icon-username"></i>
+            </div>
+            <div class="panel_word">
+                <span id="userCount">0</span>
+                <cite>注册用户</cite>
+            </div>
+        </a>
+    </div>
+    <div class="panel layui-col-xs12 layui-col-sm6 layui-col-md4 layui-col-lg2 admin-only-card">
+        <a href="javascript:;">
+            <div class="panel_icon layui-bg-orange">
+                <i class="layui-icon layui-icon-rmb"></i>
+            </div>
+            <div class="panel_word">
+                <span id="todayRenewMoney">0</span>
+                <cite>今日续费收入</cite>
+            </div>
+        </a>
+    </div>
+    <div class="panel layui-col-xs12 layui-col-sm6 layui-col-md4 layui-col-lg2 admin-only-card">
+        <a href="javascript:;">
+            <div class="panel_icon layui-bg-red">
+                <i class="layui-icon layui-icon-rmb"></i>
+            </div>
+            <div class="panel_word">
+                <span id="countRenewMoney">0</span>
+                <cite>续费总收入</cite>
+            </div>
+        </a>
+    </div>
 </div>
 
 <table class="layui-table" lay-skin="" >
@@ -130,20 +166,41 @@
 
 <script>
     $.post("index.php?s=/admin/index/getMain",function (data) {
-        $("#todayOrder").html(data.data.todayOrder);
-        $("#todaySuccessOrder").html(data.data.todaySuccessOrder);
-        $("#countOrder").html(data.data.countOrder);
-        $("#todayCloseOrder").html(data.data.todayCloseOrder);
-        $("#countMoney").html(data.data.countMoney);
-        $("#todayMoney").html(data.data.todayMoney);
+        if (!data || data.code != 1) { return; }
+        var d = data.data || {};
 
-        $("#PHP_VERSION").html(data.data.PHP_VERSION);
-        $("#PHP_OS").html(data.data.PHP_OS);
-        $("#SERVER").html(data.data.SERVER);
-        $("#MySql").html(data.data.MySql);
-        $("#Thinkphp").html(data.data.Thinkphp);
-        $("#RunTime").html(data.data.RunTime);
-        $("#ver").html(data.data.ver);
-        $("#gd").html(data.data.gd);
-    });
+        $("#todayOrder").html(d.todayOrder);
+        $("#todaySuccessOrder").html(d.todaySuccessOrder);
+        $("#countOrder").html(d.countOrder);
+        $("#todayCloseOrder").html(d.todayCloseOrder);
+        $("#countMoney").html(d.countMoney);
+        $("#todayMoney").html(d.todayMoney);
+
+        if (d.role === 'admin') {
+            $('.admin-only-card').show();
+            if (d.userCount !== undefined) { $("#userCount").html(d.userCount); }
+            if (d.todayRenewMoney !== undefined) { $("#todayRenewMoney").html(d.todayRenewMoney); }
+            if (d.countRenewMoney !== undefined) { $("#countRenewMoney").html(d.countRenewMoney); }
+            $("#uBanner").hide();
+        } else {
+            $('.admin-only-card').hide();
+            var color = d.expired ? '#dc2626' : (d.daysLeft <= 3 ? '#ea580c' : '#9a3412');
+            var txt = '账号 <b>' + (d.username || '') + '</b> 有效期至 <b>' + (d.expireText || '—') + '</b>'
+                + ' &nbsp;|&nbsp; <span style="color:' + color + '">'
+                + (d.expired ? '已到期，下单接口将拒绝' : ('剩余 ' + d.daysLeft + ' 天'))
+                + '</span>'
+                + ' &nbsp;|&nbsp; 续费 ￥' + Number(d.renewPrice || 0).toFixed(2) + ' / ' + (d.renewMonths || 1) + ' 个月'
+                + ' &nbsp;<a href="javascript:;" style="color:#c2410c;text-decoration:underline;" onclick="$(\'#LAY_preview\').load(\'admin/renewlist.html?v=20261129\');">去续费</a>';
+            $("#uBanner").html(txt).show();
+        }
+
+        $("#PHP_VERSION").html(d.PHP_VERSION);
+        $("#PHP_OS").html(d.PHP_OS);
+        $("#SERVER").html(d.SERVER);
+        $("#MySql").html(d.MySql);
+        $("#Thinkphp").html(d.Thinkphp);
+        $("#RunTime").html(d.RunTime);
+        $("#ver").html(d.ver);
+        $("#gd").html(d.gd);
+    }, "json");
 </script>

@@ -1,0 +1,188 @@
+<div class="layui-form layui-form-pane" action="">
+    <div class="layui-form-item">
+        <div class="layui-inline">
+            <label class="layui-form-label">账号搜索</label>
+            <div class="layui-input-inline">
+                <input type="text" id="keyword" class="layui-input" placeholder="输入账号关键字">
+            </div>
+        </div>
+        <div class="layui-inline">
+            <button class="layui-btn" id="btnSearch" type="button">查询</button>
+            <button class="layui-btn layui-btn-primary" id="btnRefresh" type="button">刷新</button>
+        </div>
+        <div class="layui-inline">
+            <span class="layui-word-aux">到期用户仍可登录，但下单接口会返回“账户已到期”。</span>
+        </div>
+    </div>
+</div>
+
+<table id="userTable" lay-filter="userTable"></table>
+
+<script type="text/html" id="statusTpl">
+    {{# if(d.status === 1){ }}
+    <span style="color:#059669">正常</span>
+    {{# } else { }}
+    <span style="color:#9ca3af">已禁用</span>
+    {{# } }}
+</script>
+
+<script type="text/html" id="expireTpl">
+    {{# if(d.expired){ }}
+    <span style="color:#dc2626">{{ d.expire_text }}（已到期）</span>
+    {{# } else if(d.days_left <= 3){ }}
+    <span style="color:#ea580c">{{ d.expire_text }}（剩 {{ d.days_left }} 天）</span>
+    {{# } else { }}
+    <span>{{ d.expire_text }}（剩 {{ d.days_left }} 天）</span>
+    {{# } }}
+</script>
+
+<script type="text/html" id="payTpl">
+    {{# if(d.wxpay){ }}<span class="layui-badge layui-bg-green">微信</span>{{# } }}
+    {{# if(d.zfbpay){ }}<span class="layui-badge layui-bg-blue">支付宝</span>{{# } }}
+    {{# if(!d.wxpay && !d.zfbpay){ }}<span class="layui-badge layui-bg-gray">未配置</span>{{# } }}
+</script>
+
+<script type="text/html" id="jkTpl">
+    {{# if(d.jkstate === 1){ }}
+    <span style="color:#059669">在线</span>
+    {{# } else { }}
+    <span style="color:#9ca3af">离线</span>
+    {{# } }}
+</script>
+
+<script type="text/html" id="barTpl">
+    <a class="layui-btn layui-btn-xs" lay-event="renew">续费</a>
+    <a class="layui-btn layui-btn-xs layui-btn-normal" lay-event="pass">改密</a>
+    <a class="layui-btn layui-btn-xs layui-btn-primary" lay-event="key">换密钥</a>
+    {{# if(d.status === 1){ }}
+    <a class="layui-btn layui-btn-xs layui-btn-warm" lay-event="disable">禁用</a>
+    {{# } else { }}
+    <a class="layui-btn layui-btn-xs" lay-event="enable">启用</a>
+    {{# } }}
+    <a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</a>
+</script>
+
+<script>
+    layui.use(['table', 'layer', 'form'], function () {
+        var table = layui.table, layer = layui.layer;
+        var API = 'index.php?s=/admin/index/';
+
+        var inst = table.render({
+            elem: '#userTable',
+            height: 'full-190',
+            url: API + 'getUsers',
+            where: { keyword: $('#keyword').val() },
+            page: true,
+            limit: 20,
+            cols: [[
+                { field: 'id', title: 'ID', width: 70, align: 'center' },
+                { field: 'username', title: '账号', minWidth: 130 },
+                { field: 'status', title: '状态', width: 80, align: 'center', templet: '#statusTpl' },
+                { field: 'expire_text', title: '到期时间', minWidth: 200, templet: '#expireTpl' },
+                { field: 'wxpay', title: '收款码', width: 130, templet: '#payTpl' },
+                { field: 'jkstate', title: '监控端', width: 80, align: 'center', templet: '#jkTpl' },
+                { field: 'order_count', title: '订单数', width: 90, align: 'center' },
+                { field: 'paid_money', title: '累计收款', width: 110, align: 'center' },
+                { field: 'create_text', title: '注册时间', minWidth: 165 },
+                { title: '操作', minWidth: 300, toolbar: '#barTpl', fixed: 'right' }
+            ]]
+        });
+
+        function reload() {
+            inst.reload({ where: { keyword: $('#keyword').val() }, page: { curr: 1 } });
+        }
+        $('#btnSearch').on('click', reload);
+        $('#btnRefresh').on('click', function () { $('#keyword').val(''); reload(); });
+        $('#keyword').on('keydown', function (e) { if (e.keyCode === 13) { reload(); } });
+
+        function post(action, data, okText) {
+            var idx = layer.msg('处理中…', { icon: 16, shade: 0.01, time: 0 });
+            $.post(API + action, data, function (res) {
+                layer.close(idx);
+                if (res && res.code === 1) {
+                    layer.msg(okText || res.msg || '操作成功');
+                    inst.reload({ where: { keyword: $('#keyword').val() } });
+                    return res;
+                }
+                layer.alert((res && res.msg) || '操作失败', { title: '提示' });
+            }, 'json').fail(function (xhr) {
+                layer.close(idx);
+                layer.alert('请求失败：HTTP ' + (xhr && xhr.status));
+            });
+        }
+
+        table.on('tool(userTable)', function (obj) {
+            var d = obj.data;
+            if (obj.event === 'renew') {
+                layer.open({
+                    type: 1,
+                    title: '为「' + d.username + '」续费',
+                    area: ['380px', 'auto'],
+                    content:
+                        '<div style="padding:18px 18px 6px;">' +
+                        '<div style="margin-bottom:10px;color:#666;">当前到期：' + (d.expire_text || '—') + '</div>' +
+                        '<div class="layui-form-item"><label class="layui-form-label" style="width:70px;">月数</label>' +
+                        '<div class="layui-input-block" style="margin-left:70px;"><input id="rMonths" type="number" class="layui-input" value="1" min="0"></div></div>' +
+                        '<div class="layui-form-item"><label class="layui-form-label" style="width:70px;">天数</label>' +
+                        '<div class="layui-input-block" style="margin-left:70px;"><input id="rDays" type="number" class="layui-input" value="0" min="0"></div></div>' +
+                        '<div style="color:#999;font-size:12px;padding:0 0 8px 70px;">1 个月按 30 天计；两项可只填一项</div>' +
+                        '</div>',
+                    btn: ['确定续费', '取消'],
+                    yes: function (index) {
+                        var m = parseInt($('#rMonths').val(), 10) || 0;
+                        var dd = parseInt($('#rDays').val(), 10) || 0;
+                        if (m <= 0 && dd <= 0) { return layer.msg('请填写月数或天数'); }
+                        layer.close(index);
+                        post('renewUser', 'id=' + d.id + '&months=' + m + '&days=' + dd, '续费成功');
+                    }
+                });
+            } else if (obj.event === 'pass') {
+                layer.prompt({
+                    title: '设置「' + d.username + '」的新密码（留空则随机生成）',
+                    formType: 0,
+                    value: ''
+                }, function (value, index) {
+                    layer.close(index);
+                    var idx = layer.msg('处理中…', { icon: 16, shade: 0.01, time: 0 });
+                    $.post(API + 'resetUserPass', 'id=' + d.id + '&password=' + encodeURIComponent(value), function (res) {
+                        layer.close(idx);
+                        if (res && res.code === 1) {
+                            var pwd = (res.data && res.data.password) ? res.data.password : '';
+                            layer.alert('新密码：<br><b style="font-size:16px">' + pwd + '</b><br><span style="color:#999;font-size:12px">请自行转告用户，本页关闭后不再显示</span>', { title: '密码已重置' });
+                        } else {
+                            layer.alert((res && res.msg) || '操作失败');
+                        }
+                    }, 'json').fail(function (xhr) {
+                        layer.close(idx);
+                        layer.alert('请求失败：HTTP ' + (xhr && xhr.status));
+                    });
+                });
+            } else if (obj.event === 'key') {
+                layer.confirm('重置后该用户旧的通讯密钥立即失效，需要同步更新发卡站与监控端。确定继续？', function (index) {
+                    layer.close(index);
+                    var idx = layer.msg('处理中…', { icon: 16, shade: 0.01, time: 0 });
+                    $.post(API + 'regenUserKey', 'id=' + d.id, function (res) {
+                        layer.close(idx);
+                        if (res && res.code === 1) {
+                            layer.alert('新密钥：<br><b style="word-break:break-all">' + res.data.api_key + '</b>', { title: '已重置' });
+                            inst.reload({ where: { keyword: $('#keyword').val() } });
+                        } else {
+                            layer.alert((res && res.msg) || '操作失败');
+                        }
+                    }, 'json');
+                });
+            } else if (obj.event === 'enable' || obj.event === 'disable') {
+                var status = obj.event === 'enable' ? 1 : 0;
+                layer.confirm(status ? '确定启用该账号？' : '禁用后该账号无法登录、下单接口也会拒绝。确定禁用？', function (index) {
+                    layer.close(index);
+                    post('saveUser', 'id=' + d.id + '&status=' + status, status ? '已启用' : '已禁用');
+                });
+            } else if (obj.event === 'del') {
+                layer.confirm('删除后该账号无法登录，历史订单会保留用于对账。确定删除「' + d.username + '」？', function (index) {
+                    layer.close(index);
+                    post('delUser', 'id=' + d.id, '已删除');
+                });
+            }
+        });
+    });
+</script>

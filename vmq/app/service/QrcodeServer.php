@@ -55,13 +55,21 @@ class QrcodeServer
         $cacheFile = runtime_path() . 'qrcode/' . $cacheKey . '.png';
         
         // 确保缓存目录存在
+        // 必须抑制 warning：TP8 的 Error 处理器会把 warning 转成异常，
+        // 一旦 runtime 目录不可写，mkdir 就会让整个 enQrcode 返回 500，
+        // 前端表现就是微信码 / 支付宝码 / 绑定码全部空白
         if (!is_dir(runtime_path() . 'qrcode/')) {
-            mkdir(runtime_path() . 'qrcode/', 0777, true);
+            @mkdir(runtime_path() . 'qrcode/', 0777, true);
         }
         
-        // 如果缓存存在，直接返回
-        if (file_exists($cacheFile)) {
-            return 'data:image/png;base64,' . base64_encode(file_get_contents($cacheFile));
+        // 缓存命中前先校验：必须是完整的 PNG。
+        // 否则一次写入失败（磁盘满 / 权限变化）留下的空文件或半截文件
+        // 会被永久当成有效缓存返回，三处二维码同时显示不出来。
+        if (is_file($cacheFile)) {
+            $raw = @file_get_contents($cacheFile);
+            if (is_string($raw) && strlen($raw) > 0 && strncmp($raw, "\x89PNG", 4) === 0) {
+                return 'data:image/png;base64,' . base64_encode($raw);
+            }
         }
         
         // 创建QR码
@@ -94,8 +102,8 @@ class QrcodeServer
             // 展示二维码
             $result = $writer->write($qrCode);
             
-            // 保存到缓存
-            file_put_contents($cacheFile, $result->getString());
+            // 保存到缓存（写失败不影响本次返回，下次会重新生成）
+            @file_put_contents($cacheFile, $result->getString());
             
             return $result->getDataUri();
         } else if ($this->_generate == 'writefile') {
