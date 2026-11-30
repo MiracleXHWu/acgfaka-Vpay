@@ -1376,11 +1376,9 @@ qrcode.captureToCanvas = function () {
             try {
                 qrcode.decode()
             } catch (a) {
-                console.log(a);
                 setTimeout(qrcode.captureToCanvas, 500)
             }
         } catch (a) {
-            console.log(a);
             setTimeout(qrcode.captureToCanvas, 500)
         }
     }
@@ -1393,20 +1391,16 @@ qrcode.setWebcam = function (c) {
         try {
             navigator.mediaDevices.enumerateDevices().then(function (e) {
                 e.forEach(function (f) {
-                    console.log("deb1");
                     if (f.kind === "videoinput") {
                         if (f.label.toLowerCase().search("back") > -1) {
                             a = [{sourceId: f.deviceId}]
                         }
                     }
-                    console.log(f.kind + ": " + f.label + " id = " + f.deviceId)
                 })
             })
         } catch (b) {
-            console.log(b)
         }
     } else {
-        console.log("no navigator.mediaDevices.enumerateDevices")
     }
     if (d.getUserMedia) {
         d.getUserMedia({video: a, audio: false}, qrcode.vidSuccess, qrcode.vidError)
@@ -1475,7 +1469,6 @@ qrcode.decode = function (d,b64) {
             try {
                 qrcode.result = qrcode.process(h)
             } catch (m) {
-                console.log(m);
                 qrcode.result = ""
             }
             if (qrcode.callback != null) {
@@ -1499,14 +1492,12 @@ qrcode.decode_url = function (b) {
     try {
         d = escape(b)
     } catch (c) {
-        console.log(c);
         d = b
     }
     var a = "";
     try {
         a = decodeURIComponent(d)
     } catch (c) {
-        console.log(c);
         a = d
     }
     return a
@@ -1555,7 +1546,6 @@ qrcode.process = function (q) {
     }
     var d = new Date().getTime();
     var b = d - a;
-    console.log(b);
     return qrcode.decode_utf8(l)
 };
 qrcode.getPixel = function (b, d) {

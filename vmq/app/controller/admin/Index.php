@@ -12,11 +12,9 @@ use Zxing\QrReader;
 
 class Index
 {
-    const SETBD_BUILD = "v7-20261129c";
-
     public function index()
     {
-        return 'by:vone build=v7-20261129';
+        return '';
     }
 
     public function getReturn($code = 1,$msg = "成功",$data = null){
@@ -377,7 +375,6 @@ class Index
             "zfbpayImg"=>$this->qrData($zfb),
             "bindUrl"=>$bind,
             "bindImg"=>$this->qrData($bind),
-            "build"=>self::SETBD_BUILD,
             "renewPrice"=>UserCenter::renewPrice(),
             "renewMonths"=>UserCenter::renewMonths(),
             "trialDays"=>UserCenter::trialDays(),
@@ -431,7 +428,6 @@ class Index
             "zfbpayImg"   => $this->qrData($zfb),
             "bindUrl"     => $bind,
             "bindImg"     => $this->qrData($bind),
-            "build"       => self::SETBD_BUILD,
             "renewPrice"  => UserCenter::renewPrice(),
             "renewMonths" => UserCenter::renewMonths(),
             "expireTime"  => (int) $user['expire_time'],
@@ -773,15 +769,15 @@ class Index
             try {
                 @file_put_contents(
                     app()->getRuntimePath() . 'setbd_error.log',
-                    date('Y-m-d H:i:s') . ' [' . self::SETBD_BUILD . '] ' . $msg . ' @' . $where . "\n",
+                    date('Y-m-d H:i:s') . ' ' . $msg . ' @' . $where . "\n",
                     FILE_APPEND
                 );
             } catch (\Throwable $ignore) {
             }
             return json(array(
                 'code' => -9,
-                'msg'  => '补单异常[' . self::SETBD_BUILD . ']：' . $msg,
-                'data' => array('where' => $where, 'build' => self::SETBD_BUILD)
+                'msg'  => '补单异常：' . $msg,
+                'data' => array('where' => $where)
             ));
         }
     }
@@ -789,22 +785,22 @@ class Index
     private function setBdRun(){
         $ctx = $this->ctx();
         if (!$ctx){
-            return json($this->getReturn(-1, '没有登录', array('build' => self::SETBD_BUILD)));
+            return json($this->getReturn(-1, '没有登录'));
         }
 
         $id = (int) Request::param('id');
         if ($id <= 0){
-            return json($this->getReturn(-1, '缺少订单ID', array('build' => self::SETBD_BUILD)));
+            return json($this->getReturn(-1, '缺少订单ID'));
         }
 
         $order = Db::name('pay_order')->where('id', $id)->find();
         if (!$order){
-            return json($this->getReturn(-1, '订单不存在', array('build' => self::SETBD_BUILD)));
+            return json($this->getReturn(-1, '订单不存在'));
         }
         // 普通用户只能补自己的订单
         if ($ctx['role'] === 'user' && UserCenter::cap('orderUserId')
             && (int) $order['user_id'] !== (int) $ctx['uid']){
-            return json($this->getReturn(-1, '无权操作该订单', array('build' => self::SETBD_BUILD)));
+            return json($this->getReturn(-1, '无权操作该订单'));
         }
 
         $strict    = ((string) Request::param('strict', '')) === '1';
@@ -829,7 +825,6 @@ class Index
                 : '已标记支付；已跳过通知';
             return json($this->getReturn(1, $msg, array(
                 'id'       => $id,
-                'build'    => self::SETBD_BUILD,
                 'callback' => 'skipped'
             )));
         }
@@ -867,7 +862,6 @@ class Index
 
         $diag = array(
             'id'          => $id,
-            'build'       => self::SETBD_BUILD,
             'method'      => strtoupper($method),
             'notifyUrl'   => $notifyUrl,
             'requestUrl'  => $url,

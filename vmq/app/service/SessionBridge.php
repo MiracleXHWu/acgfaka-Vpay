@@ -35,8 +35,14 @@ class SessionBridge
     /** 无状态身份令牌 Cookie 名（会话文件不可用时的兜底通道） */
     const TOKEN = 'VMQTOK';
 
-    /** 有效期（秒） */
-    const TTL = 86400;
+    /**
+     * 有效期（秒）
+     *
+     * 43200 = 12 小时，登录后自签发时刻起算的**绝对有效期**：
+     * Cookie 过期时间与令牌 payload 的 e 字段都用它，不做滑动续期，
+     * 到达 12 小时即需重新登录（即使期间一直有操作）。
+     */
+    const TTL = 43200;
 
     /** 本次请求是否已完成挂接 */
     private static $attached = false;

@@ -98,8 +98,6 @@
                 obj.preview(function(index, file, result){
                     qrcode.decode(getObjectURL(file),result);
                     qrcode.callback = function(imgMsg,img64) {
-                        console.log(imgMsg);
-
                         if (imgMsg==""){
                             decodeByServer(img64.split(",")[1] || "", function (txt) {
                                 imgs.push({"index":imgs.length,"money":"","b64":img64,"url":txt});

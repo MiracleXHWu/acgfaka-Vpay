@@ -190,7 +190,7 @@
                 + (d.expired ? '已到期，下单接口将拒绝' : ('剩余 ' + d.daysLeft + ' 天'))
                 + '</span>'
                 + ' &nbsp;|&nbsp; 续费 ￥' + Number(d.renewPrice || 0).toFixed(2) + ' / ' + (d.renewMonths || 1) + ' 个月'
-                + ' &nbsp;<a href="javascript:;" style="color:#c2410c;text-decoration:underline;" onclick="$(\'#LAY_preview\').load(\'admin/renewlist.html?v=20261129\');">去续费</a>';
+                + ' &nbsp;<a href="javascript:;" style="color:#c2410c;text-decoration:underline;" onclick="$(\'#LAY_preview\').load(\'admin/renewlist.html\');">去续费</a>';
             $("#uBanner").html(txt).show();
         }
 

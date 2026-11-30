@@ -9,11 +9,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="format-detection" content="telephone=no">
-    <!-- 前端构建标记：用来确认浏览器加载的不是旧缓存，控制台会打印同名版本 -->
-    <meta name="vmq-build" content="20261129f">
 
     <link rel="stylesheet" href="layui/css/layui.css"  media="all">
-    <link rel="stylesheet" href="css/global.css?t=1531663423583-6" media="all">
+    <link rel="stylesheet" href="css/global.css" media="all">
     <style type="text/css">ins.adsbygoogle{display:none!important;display:none}</style>
     <style>
         /* 右上角身份区：徽标 + 账号名在同一行，flex 垂直居中，永不换行。
@@ -123,7 +121,7 @@
         <i class="layui-icon">&#xe602;</i>
     </div>
     <div class="site-mobile-shade"></div>
-    <script src="layui/layui.js?t=1531663423583" charset="utf-8"></script>
+    <script src="layui/layui.js" charset="utf-8"></script>
     <script>
         window.global = {
             pageType: 'demo'
@@ -134,7 +132,6 @@
         };
         layui.config({
             base: 'js/'
-            ,version: '1531663423583'
         }).use('global');
     </script>
 </div>
@@ -159,9 +156,6 @@
     // 当前身份：admin / user，供页面内逻辑判断（如隐藏平台统计）
     window.VMQ_ROLE = 'user';
 
-    // 排查用：确认加载的是新前端
-    console.log('[青柚支付] 后台前端 build=20261129f');
-
     // 退出：先让服务端销毁会话，再跳回登录页
     // （服务端已清空会话并过期 Cookie，登录页首屏的 me 为 POST 不会走缓存，
     //  因此无需再往地址栏拼时间戳参数）
@@ -179,7 +173,6 @@
     function checkMe(retry) {
         $.post("index.php?s=/me", function (me) {
             if (!me || me.code != 1 || !me.data) {
-                console.warn("me 未通过：", me);
                 if (retry > 0) {
                     setTimeout(function () { checkMe(retry - 1); }, 400);
                     return;
@@ -195,8 +188,7 @@
                 $("#hdrRole").text("普通用户").addClass("is-user");
             }
             loadMenu();
-        }, "json").fail(function (xhr) {
-            console.warn("me 请求失败：HTTP " + (xhr ? xhr.status : 0));
+        }, "json").fail(function () {
             if (retry > 0) {
                 setTimeout(function () { checkMe(retry - 1); }, 400);
                 return;
@@ -208,16 +200,12 @@
 
     function loadMenu() {
         $.post("index.php?s=/getMenu", function (data) {
-            console.log("getMenu response:", data);
-
             if (data == null || data == "") {
-                console.log("getMenu response is empty");
                 window.location.replace("index.html");
                 return;
             }
 
             if (data.code == -1) {
-                console.log("getMenu error:", data.msg);
                 window.location.replace("index.html");
                 return;
             }

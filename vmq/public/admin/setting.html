@@ -301,8 +301,6 @@
                 return;
             }
             var d = data.data || {};
-            // 排查用：前后端 build 一致说明文件已覆盖生效
-            console.log('[青柚支付] settings build=' + (d.build || '未返回'));
             applyRole(d.role);
 
             if (ROLE === 'admin') {

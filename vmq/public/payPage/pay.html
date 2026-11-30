@@ -243,7 +243,6 @@
 
     function check() {
         $.post("../index.php?s=/checkOrder","orderId="+getQueryString("orderId"),function (data) {
-            console.log(data);
             if (data.code == 1){
                 window.location.href = data.data;
             } else{

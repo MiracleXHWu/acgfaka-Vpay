@@ -341,12 +341,12 @@ class Index
             array(
                 "name" => "系统设置",
                 "type" => "url",
-                "url" => "admin/setting.html?v=20261129f",
+                "url" => "admin/setting.html",
             ),
             array(
                 "name" => "监控端设置",
                 "type" => "url",
-                "url" => "admin/jk.html?v=20261129f",
+                "url" => "admin/jk.html",
             ),
             array(
                 "name" => "微信二维码",
@@ -355,12 +355,12 @@ class Index
                     array(
                         "name" => "添加",
                         "type" => "url",
-                        "url" => "admin/addwxqrcode.html?v=20261129f",
+                        "url" => "admin/addwxqrcode.html",
                     ),
                     array(
                         "name" => "管理",
                         "type" => "url",
-                        "url" => "admin/wxqrcodelist.html?v=20261129f",
+                        "url" => "admin/wxqrcodelist.html",
                     )
                 ),
             ), array(
@@ -370,18 +370,18 @@ class Index
                     array(
                         "name" => "添加",
                         "type" => "url",
-                        "url" => "admin/addzfbqrcode.html?v=20261129f",
+                        "url" => "admin/addzfbqrcode.html",
                     ),
                     array(
                         "name" => "管理",
                         "type" => "url",
-                        "url" => "admin/zfbqrcodelist.html?v=20261129f",
+                        "url" => "admin/zfbqrcodelist.html",
                     )
                 ),
             ), array(
                 "name" => "订单列表",
                 "type" => "url",
-                "url" => "admin/orderlist.html?v=20261129f",
+                "url" => "admin/orderlist.html",
             ),
         );
 
@@ -390,19 +390,19 @@ class Index
             $menu[] = array(
                 "name" => "用户管理",
                 "type" => "url",
-                "url" => "admin/users.html?v=20261129f",
+                "url" => "admin/users.html",
             );
         }
 
         $menu[] = array(
             "name" => "续费记录",
             "type" => "url",
-            "url" => "admin/renewlist.html?v=20261129f",
+            "url" => "admin/renewlist.html",
         );
         $menu[] = array(
             "name" => "Api说明",
             "type" => "url",
-            "url" => "api.html?v=20261129f",
+            "url" => "api.html",
         );
 
         // 确保返回正确的JSON格式

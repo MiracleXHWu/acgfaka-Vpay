@@ -25,8 +25,8 @@ return [
             'auto_start'    => true,
             // 存储路径
             'path'          => '',
-            // 过期时间（秒）
-            'expire'        => 86400,
+            // 过期时间（秒）：43200 = 12 小时，与 SessionBridge::TTL 保持一致
+            'expire'        => 43200,
             // 前缀
             'prefix'        => '',
             // 使用传入的session_id

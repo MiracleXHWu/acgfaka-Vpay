@@ -34,9 +34,8 @@
 
 
     <div class="layui-form-item" style="text-align: right">
-        <button class="layui-btn" onclick="window.open('../v.apk')">下载监控端</button>
-        <button class="layui-btn" onclick="window.open('https://github.com/szvone/vmqApk/releases')">最新版监控端下载</button>
-
+        <button class="layui-btn" onclick="contactAdmin()">联系管理员</button>
+        <button class="layui-btn" onclick="window.open('https://github.com/MiracleXHWu/Vmq-App', '_blank')">最新版监控端下载</button>
     </div>
 
 
@@ -52,6 +51,29 @@
 </div>
 
 <script>
+    // 管理员微信号：需要开通 / 续费时联系用
+    var ADMIN_WECHAT = 'wuxhLeo';
+
+    /** 取 layer 句柄：layer 由 layui 异步加载，取不到时退化为原生 alert */
+    function ly() {
+        return window.layer || (window.layui && layui.layer) || null;
+    }
+
+    /** 联系管理员：弹窗展示微信号 */
+    function contactAdmin() {
+        var L = ly();
+        if (!L) {
+            window.alert('管理员微信：' + ADMIN_WECHAT);
+            return;
+        }
+        L.alert('<div style="padding:6px 4px;line-height:1.9;color:#666">如遇到问题请添加管理员微信：'
+            + '<div style="margin-top:6px;font-size:18px;font-weight:600;color:#009688;letter-spacing:.5px">'
+            + ADMIN_WECHAT + '</div></div>', {
+            title: '联系管理员',
+            area: '320px'
+        });
+    }
+
     function formatDate(now) {
         if (now==0) {
             return "无";

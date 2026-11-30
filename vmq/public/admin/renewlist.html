@@ -261,9 +261,9 @@
                 renewInfo = res.data;
                 ROLE = (renewInfo.role === 'admin') ? 'admin' : 'user';
                 // 到期信息已变化，重载本页以刷新顶部卡片与记录
-                // r= 是重载用的随机串，仅用于绕过缓存，不参与业务
+                // （HTML 内容不变，重载只为让页面脚本重新拉一次数据）
                 setTimeout(function () {
-                    $('#LAY_preview').load('admin/renewlist.html?r=' + Date.now());
+                    $('#LAY_preview').load('admin/renewlist.html');
                 }, 800);
             }
         }, 'json');
