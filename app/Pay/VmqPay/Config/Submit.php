@@ -13,5 +13,11 @@ return [
         "name" => "key",
         "type" => "input",
         "placeholder" => "通信密钥"
+    ],
+    [
+        "title" => "商户ID",
+        "name" => "appId",
+        "type" => "input",
+        "placeholder" => "网关商户号（appId/pid），云雀等新版网关必填，如 f61xxyec"
     ]
 ];
