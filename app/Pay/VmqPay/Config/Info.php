@@ -2,11 +2,11 @@
 declare (strict_types=1);
 
 return [
-    'version' => '1.0.3',
+    'version' => '1.0.2',
     'name' => 'V免签',
     'author' => '可狗可乐',
     'website' => '#',
-    'description' => 'V免签对接（本地修订：下单增加 appId/pid，兼容云雀等新版网关）',
+    'description' => 'V免签对接',
     'options' => [
         '2' => '支付宝',
         '1' => '微信',
