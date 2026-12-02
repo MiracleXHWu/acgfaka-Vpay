@@ -237,7 +237,8 @@
 
                         $.post("index.php?s=/admin/index/delGqOrder",function (data) {
                             if (data.code==1){
-                                layer.msg("操作成功！");
+                                // 用后端返回的真实删除条数，避免“提示成功但实际没删”
+                                layer.msg(data.msg || "操作成功！");
                                 reload();
                             }else{
                                 layer.msg(data.msg);

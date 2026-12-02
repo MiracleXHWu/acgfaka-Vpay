@@ -566,17 +566,21 @@ class Index
         }
 
         // 尝试查找匹配的二维码，如果找到则使用，否则使用默认URL
+        // 注意：固定金额二维码是「注册用户」专属功能，管理员（user_id=0）只用系统设置里的收款码。
+        // 历史数据中 user_id=0 同时代表「管理员」与「未归属」，若管理员参与匹配，
+        // 会命中他人上传的码并覆盖平台收款码，导致平台订单的款项进入他人账户。
         $isAuto = 1; // 默认为自动模式，使用上面取到的URL
-        $qrQuery = Db::name("pay_qrcode")
-            ->where("price", $reallyPrice)
-            ->where("type", $type);
-        if (UserCenter::cap('qrcodeUserId')) {
-            $qrQuery->where("user_id", $userId);
-        }
-        $_payUrl = $qrQuery->find();
-        if ($_payUrl) {
-            $payUrl = $_payUrl['pay_url'];
-            $isAuto = 0; // 使用二维码表中的URL
+        if ($userId > 0 && UserCenter::cap('qrcodeUserId')) {
+            $_payUrl = Db::name("pay_qrcode")
+                ->where("price", $reallyPrice)
+                ->where("type", $type)
+                ->where("user_id", $userId)
+                ->order("id", "desc")
+                ->find();
+            if ($_payUrl) {
+                $payUrl = $_payUrl['pay_url'];
+                $isAuto = 0; // 使用二维码表中的URL
+            }
         }
 
         // 插入订单数据

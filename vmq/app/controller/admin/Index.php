@@ -602,6 +602,9 @@ class Index
         );
         if (UserCenter::cap('qrcodeUserId')) {
             $data["user_id"] = $ctx['role'] === 'user' ? (int) $ctx['uid'] : 0;
+        } else if ($ctx['role'] === 'user') {
+            // 缺少 user_id 列时无法区分归属，普通用户上传会变成无主公共码，直接拒绝
+            return json($this->getReturn(-1, "二维码表缺少UserID，请联系管理员"));
         }
         Db::name("pay_qrcode")->insert($data);
         return json($this->getReturn());
@@ -922,9 +925,57 @@ class Index
         if (!$ctx || $ctx['role'] !== 'admin'){
             return json($this->getReturn(-1, "仅管理员可执行该操作"));
         }
+        // 列表里的「过期」对应 state=-1，由 index/closeEndOrder 把超时未支付订单标记而来。
+        // 原实现只删 state=0 且超过 5 分钟的记录，命中不了已经标记为 -1 的订单，
+        // 于是出现「提示成功但过期订单还在」。这里用 state<=0 一并覆盖 -1 与超时未支付的 0。
         $time = time() - 300;
-        Db::name("pay_order")->where("state", 0)->where("create_date < " . $time)->delete();
-        return json($this->getReturn());
+        $orders = Db::name("pay_order")
+            ->where("state", "<=", 0)
+            ->where("create_date", "<", $time)
+            ->field("id,order_id")
+            ->select();
+        // select() 在 TP8 返回的是 Collection 对象，empty() 恒为 false，
+        // 必须用 count() 判断，否则「一条没匹配到」也会走进删除分支并回报 0 条。
+        $found = count($orders);
+        if ($found === 0) {
+            // 回传库里真实的状态分布，便于确认「过期」订单到底存不存在、state 是什么值
+            $states = array();
+            try {
+                $rows = Db::name("pay_order")->field("state,count(*) as c")->group("state")->select();
+                foreach ($rows as $r) {
+                    $states[(string) $r['state']] = (int) $r['c'];
+                }
+            } catch (\Throwable $e) {
+            }
+            return json($this->getReturn(1, "没有可删除的过期订单", array(
+                "found" => 0,
+                "deleted" => 0,
+                "states" => $states,
+            )));
+        }
+        $ids = array();
+        $oids = array();
+        foreach ($orders as $o) {
+            $ids[] = (int) $o['id'];
+            $oids[] = (string) $o['order_id'];
+        }
+        $deleted = 0;
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $deleted += (int) Db::name("pay_order")->whereIn("id", $chunk)->delete();
+        }
+        // 同步释放这些订单占用的锁定额度，避免删单后金额长期被占住
+        try {
+            foreach (array_chunk($oids, 500) as $chunk) {
+                Db::name("tmp_price")->whereIn("oid", $chunk)->delete();
+            }
+        } catch (\Throwable $e) {
+            // tmp_price 缺失或不可用时不影响删单本身，交由 closeEndOrder 兜底清理
+        }
+        $msg = "已删除 " . $deleted . " 条过期订单";
+        if ($deleted < $found) {
+            $msg .= "（匹配 " . $found . " 条，其余删除失败）";
+        }
+        return json($this->getReturn(1, $msg, array("found" => $found, "deleted" => $deleted)));
     }
 
     public function delLastOrder(){
